@@ -272,8 +272,8 @@ export function createWiringMockApp(db: any) {
 }
 
 export function expectRegisteredCollections(db: ReturnType<typeof createWiringMockDb>, app: ReturnType<typeof createWiringMockApp>) {
-  expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(104);
-  expect(db._collections.size).toBe(104);
+  expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(108);
+  expect(db._collections.size).toBe(108);
 
   const projFields = db.getCollection('rd_projects').def.fields.map((f: any) => f.name);
   expect(projFields).toEqual(

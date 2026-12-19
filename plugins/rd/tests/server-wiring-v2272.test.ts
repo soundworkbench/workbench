@@ -136,7 +136,7 @@ describe('2.2.72 production wiring', () => {
   it('registers each native collection once and uses scoped DDL on install and upgrade', async () => {
     const host = createHost();
     await host.plugin.load();
-    expect(new Set(RD_WORKBENCH_COLLECTION_NAMES).size).toBe(104);
+    expect(new Set(RD_WORKBENCH_COLLECTION_NAMES).size).toBe(108);
     expect([...host.collections.keys()]).toEqual(RD_WORKBENCH_COLLECTION_NAMES);
     for (const table of newTables) {
       expect(host.collections.has(table)).toBe(true);

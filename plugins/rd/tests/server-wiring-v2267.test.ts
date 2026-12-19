@@ -350,9 +350,9 @@ describe('v2.2.67 Wave 2 Unified Wiring & Production Root-Cause Regression Guard
     await plugin.load();
     await plugin.install();
 
-    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(104);
-    expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(104);
-    expect(db._collections.size).toBe(104);
+    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(108);
+    expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(108);
+    expect(db._collections.size).toBe(108);
 
     // 4 new Wave 2 collections registered
     const wave2NewTables = [...PART_MASTER_COLLECTION_NAMES, ...DRAFT_EBOM_COLLECTION_NAMES];

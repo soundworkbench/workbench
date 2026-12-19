@@ -115,7 +115,7 @@ describe('rd_insights_issues collection, idempotent seed & CRUD workflow', () =>
   });
 
   it('registers rd_insights_issues among all native collections with full NocoBase UI metadata', () => {
-    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(104);
+    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(108);
     const col = db.getCollection('rd_insights_issues');
     expect(col).toBeTruthy();
     expect(col.def.title).toContain('洞察');

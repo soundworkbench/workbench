@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMockAccessDb, makeAccessCtx } from './fixtures/access-control-db';
 import { createConfigActions } from '../src/server/admin-config/actions';
 import { CONFIG, HISTORY, configCollections, MCP_READONLY_CONFIG_TABLES } from '../src/server/admin-config/collections';
+import { GIT_VAULT_COLLECTION_NAMES } from '../src/server/git-vault/collections';
 import { defaults, optionGuard, runtimeSettings } from '../src/server/admin-config/runtime';
 import { adminData, changeConfig, validate } from '../src/server/admin-config/service';
 import { locked, type Ledger } from '../src/shared/adminConfig';
@@ -205,5 +206,6 @@ it('restricts native REST to list/get with verified mcp_readonly membership', as
   }
   expect(grantAction.mock.calls.map(([action]) => action)).toEqual([
     CONFIG + ':list', CONFIG + ':get', HISTORY + ':list', HISTORY + ':get',
+    ...GIT_VAULT_COLLECTION_NAMES.flatMap(table => [table + ':list', table + ':get']),
   ]);
 });

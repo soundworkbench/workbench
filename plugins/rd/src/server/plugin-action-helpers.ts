@@ -2,6 +2,7 @@ import type { ActionContext } from '@nocobase/server';
 import { sendError } from './auth-helpers';
 import { CbbTrlScoreError } from './cbb-trl-score/errors';
 import { DrawingPkgError } from './drawing-pkg/drawing-package-helpers';
+import { GitVaultError } from './git-vault/errors';
 import { IpdServiceError } from './ipd/ipd-error';
 import { IpdOpsServiceError } from './ipd-ops/errors';
 import { PlmServiceError } from './plm/common';
@@ -47,6 +48,7 @@ export function handleActionError(ctx: ActionContext, error: unknown): void {
     error instanceof IpdServiceError ||
     error instanceof IpdOpsServiceError ||
     error instanceof DrawingPkgError ||
+    error instanceof GitVaultError ||
     error instanceof CbbTrlScoreError
   ) {
     sendError(ctx, error.status, error.code, error.message, error.details);

@@ -276,7 +276,7 @@ describe('SAP S/4HANA Real-Scale PLM Sync, Multi-Level Explosion, Where-Used & d
   });
 
   it('creates all 15 scale indexes idempotently, defaults plmOverview/plmBom to real sap_live FERT BOMs, and sets withoutDataWrapping=true', async () => {
-    expect(db._collections.size).toBe(104);
+    expect(db._collections.size).toBe(108);
     expect(db._collections.has('rd_plm_bom_headers')).toBe(true);
     for (const stmt of RD_PLM_SCALE_INDEX_STATEMENTS) {
       expect(db._executedSqls).toContain(stmt);

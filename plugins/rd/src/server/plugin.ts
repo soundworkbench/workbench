@@ -42,6 +42,7 @@ import {
   TEST_MGMT_COLLECTION_NAMES,
   SSOT_TREE_IMAGE_COLLECTION_NAMES,
   TECH_TREE_COLLECTION_NAMES,
+  GIT_VAULT_COLLECTION_NAMES,
   V2272_COLLECTION_NAMES,
 } from './collections';
 import { getCbbShelf } from './cbb-shelf-service';
@@ -92,6 +93,8 @@ import { ensureTechTreeTables } from './tech-tree/ddl';
 import { createMcpActions, ensureMcpTables, MCP_ALL_ACTION_NAMES } from './mcp';
 import { createTestMgmtActions } from './test-mgmt/actions';
 import { ensureTestMgmtTables } from './test-mgmt/ddl';
+import { createGitVaultActions } from './git-vault/actions';
+import { ensureGitVaultTables } from './git-vault/ddl';
 import {
   buildSnapshotFromDb,
   buildZeroPiiHubSummary,
@@ -115,7 +118,8 @@ const BASE_COLLECTIONS = RD_WORKBENCH_COLLECTIONS.filter(
     !(PRODUCT_WORKBENCH_COLLECTION_NAMES as readonly string[]).includes(name) &&
     !(TEST_MGMT_COLLECTION_NAMES as readonly string[]).includes(name) &&
     !(SSOT_TREE_IMAGE_COLLECTION_NAMES as readonly string[]).includes(name) &&
-    !(TECH_TREE_COLLECTION_NAMES as readonly string[]).includes(name),
+    !(TECH_TREE_COLLECTION_NAMES as readonly string[]).includes(name) &&
+    !(GIT_VAULT_COLLECTION_NAMES as readonly string[]).includes(name),
 );
 
 export class PluginRdWorkbenchServer extends Plugin {
@@ -162,6 +166,7 @@ export class PluginRdWorkbenchServer extends Plugin {
         await ensureTechTreeTables(this.db, this.app.log);
         await ensureMcpTables(this.db, this.app.log);
         await ensureTestMgmtTables(this.db, this.app.log);
+        await ensureGitVaultTables(this.db, this.app.log);
       }
       await applyIpdAdditiveSchemaMigration(this.db);
       await applyDrawingPkgAdditiveSchemaMigration(this.db);
@@ -593,6 +598,7 @@ export class PluginRdWorkbenchServer extends Plugin {
         ...createTechTreeActions(db),
         ...createMcpActions(db, { readCache: this.readCache }),
         ...createTestMgmtActions(db),
+        ...createGitVaultActions(db),
 
         // ---- Strictly Zero-PII Hub Summary ----
         hubSummary: async (ctx, next) => {

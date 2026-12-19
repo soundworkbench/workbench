@@ -293,9 +293,9 @@ function createV2270MockApp(db: any) {
 
 describe('v2.2.70 Wave 4 Unified Wiring & Cross-Module Security Guardrails', () => {
   it('registers all unique native tables and isolates all 26 Wave 4 tables strictly in RESTRICTED_REST_COLLECTION_NAMES', async () => {
-    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(104);
-    expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(104);
-    expect(new Set(RD_WORKBENCH_COLLECTION_NAMES).size).toBe(104);
+    expect(RD_WORKBENCH_COLLECTIONS).toHaveLength(108);
+    expect(RD_WORKBENCH_COLLECTION_NAMES).toHaveLength(108);
+    expect(new Set(RD_WORKBENCH_COLLECTION_NAMES).size).toBe(108);
     expect(WAVE4_COLLECTION_NAMES).toHaveLength(26);
     expect(Array.from(WAVE4_COLLECTION_NAMES)).toEqual(Array.from(EXPECTED_WAVE4_TABLES));
 
@@ -310,7 +310,7 @@ describe('v2.2.70 Wave 4 Unified Wiring & Cross-Module Security Guardrails', () 
     const db = createV2270MockDb('sqlite');
     const app = createV2270MockApp(db);
     await new PluginRdWorkbenchServer(app as any).load();
-    expect(db._collections.size).toBe(104);
+    expect(db._collections.size).toBe(108);
     for (const tbl of EXPECTED_WAVE4_TABLES) {
       expect(app._aclRules.filter((r) => r.resource === tbl)).toHaveLength(0);
     }
@@ -405,7 +405,7 @@ describe('v2.2.70 Wave 4 Unified Wiring & Cross-Module Security Guardrails', () 
     await new PluginRdWorkbenchServer(pgApp as any).load();
 
     const res1 = await ensureMissingNativeTablesExist(pgDb as any, RD_WORKBENCH_COLLECTIONS, pgApp.log);
-    expect(res1.checked).toBe(104);
+    expect(res1.checked).toBe(108);
     for (const tbl of EXPECTED_WAVE4_TABLES) {
       expect(pgDb._pgTables.has(tbl)).toBe(true);
     }
