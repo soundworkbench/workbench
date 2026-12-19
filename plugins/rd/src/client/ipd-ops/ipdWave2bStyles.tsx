@@ -21,57 +21,7 @@ const IPD_WAVE2B_CSS = `
   gap: 12px;
   flex-wrap: wrap;
 }
-.sw-rd-root .rd-ledger-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 10px);
-  box-shadow: var(--shadow-card);
-  min-width: 0;
-  overflow: hidden;
-}
-.sw-rd-root .rd-ledger-card .sw-table-toolbar-group {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-  margin: 0;
-}
-.sw-rd-root .rd-ledger-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-.sw-rd-root .rd-ledger-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  color: var(--foreground);
-  font-variant-numeric: tabular-nums;
-}
-.sw-rd-root .rd-ledger-table th,
-.sw-rd-root .rd-ledger-table td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.sw-rd-root .rd-ledger-table th {
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sw-rd-root .rd-ledger-table tbody tr {
-  transition: background-color 130ms ease;
-}
-.sw-rd-root .rd-ledger-table tbody tr[data-clickable="true"] {
-  cursor: pointer;
-}
-.sw-rd-root .rd-ledger-table tbody tr:hover {
-  background: color-mix(in srgb, var(--muted) 65%, transparent);
-}
-.sw-rd-root .rd-ledger-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-.sw-rd-root .rd-ledger-table .rd-col-check {
+.sw-rd-root .rd-col-check {
   width: 40px;
   text-align: center;
   padding-inline: 8px;
@@ -105,7 +55,8 @@ const IPD_WAVE2B_CSS = `
   font-weight: 500;
   white-space: nowrap;
 }
-.sw-rd-root .rd-subrow {
+.sw-rd-root .rd-subrow,
+.sw-rd-root tbody tr:has(.rd-sub-indent) {
   background: color-mix(in srgb, var(--muted) 36%, var(--card));
 }
 .sw-rd-root .rd-sub-indent {

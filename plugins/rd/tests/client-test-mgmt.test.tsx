@@ -420,6 +420,8 @@ describe('Track 2: Native Test Management (开发 → 测试)', () => {
     // Style tag injected idempotently via useLayoutEffect
     expect(document.getElementById('swb-rd-test-mgmt-styles')).toBeTruthy();
     expect(container.querySelector('.rd-tm[data-test-mgmt-view="true"]')).toBeTruthy();
+    expect(container.querySelector('[data-slot="data-card"][data-test-plans-panel="true"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.querySelector('select')).toBeNull();
 
     // Text-only segmented tabs (zero SVG icons inside tabs)
@@ -594,8 +596,10 @@ describe('Track 2: Native Test Management (开发 → 测试)', () => {
         linkedReqIds: ['REQ-QA93', 'REQ-QA94'], result: 'fail',
       }],
     });
-    render(<TestMgmtView apiClient={mockApi as any} initialPlanId="101" />);
+    const { container: execContainer } = render(<TestMgmtView apiClient={mockApi as any} initialPlanId="101" />);
     fireEvent.click(await screen.findByRole('button', { name: '样机启动检查' }));
+    expect(execContainer.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(execContainer.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     const drawer = document.querySelector<HTMLElement>('.rd-tm-drawer-body')!;
     expect(within(drawer).getByText('关联需求')).toBeTruthy();
     expect(within(drawer).getByText('REQ-QA93, REQ-QA94')).toBeTruthy();
@@ -612,8 +616,10 @@ describe('Track 2: Native Test Management (开发 → 测试)', () => {
         }],
       },
     });
-    render(<TestMgmtView apiClient={mockApi as any} initialTab="report" />);
+    const { container: reportContainer } = render(<TestMgmtView apiClient={mockApi as any} initialTab="report" />);
     expect(await screen.findByText('已通过 0 / 总计 1 条执行实例')).toBeTruthy();
+    expect(reportContainer.querySelector('[data-slot="data-card"][data-rtm-card="true"]')).toBeTruthy();
+    expect(reportContainer.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(screen.getByText('1 / 827 项需求已关联用例')).toBeTruthy();
     expect(screen.getByText('0.1%')).toBeTruthy();
     const row = screen.getByText('REQ-QA93').closest('tr')!;

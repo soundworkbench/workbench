@@ -141,12 +141,24 @@
   color: var(--foreground);
   box-shadow: var(--shadow-card);
 }
+.sw-rd-root .sw-data-card { overflow: hidden; }
+.sw-rd-root .sw-data-card-toolbar .sw-table-toolbar-group {
+  padding: 0;
+  border-bottom: 0;
+  margin: 0;
+}
+.sw-rd-root :is(.sw-data-card, .cs-sheet-panel, .rd-ledger-card, .rd-tm-card) .sw-table-frame {
+  border: 0;
+  border-radius: 0;
+}
 .sw-rd-root .border-border .sw-table-frame { border: 0; border-radius: 0; }
-.sw-rd-root .border-border .sw-table-frame table { min-width: 52rem; background: var(--card); color: var(--foreground); }
+.sw-rd-root :is(.border-border, [data-ipd-ops-table]) .sw-table-frame table { min-width: 52rem; }
+.sw-rd-root :is(.border-border, .sw-data-card) .sw-table-frame table { background: var(--card); color: var(--foreground); }
+.sw-rd-root .sw-data-card .sw-table-frame th { background: var(--muted); color: var(--muted-foreground); }
 .sw-rd-root .border-border .sw-table-frame th { background: var(--muted); color: var(--muted-foreground); }
-.sw-rd-root .border-border .sw-table-frame tbody tr { border-top: 1px solid var(--border); }
-.sw-rd-root .border-border .sw-table-frame tr:is(:hover, [data-selected="true"]) { background: var(--accent); }
-.sw-rd-root :is(.rd-project-list, [data-ipd-ops-table="issues"]) tbody tr:has(button) { cursor: pointer; }
+.sw-rd-root :is(.border-border, .sw-data-card) .sw-table-frame tbody tr { border-top: 1px solid var(--border); }
+.sw-rd-root :is(.border-border, .sw-data-card) .sw-table-frame tr:is(:hover, [data-selected="true"]) { background: var(--accent); }
+.sw-rd-root :is(.rd-project-list, [data-ipd-ops-table="issues"], [data-ipd-ops-table="risks"], [data-ipd-ops-table="requirements"], [data-ipd-ops-table="schedule"]) tbody tr:has(button) { cursor: pointer; }
 .sw-rd-root .rd-row-link {
   padding: 0;
   background: transparent;
@@ -158,7 +170,7 @@
   cursor: pointer;
 }
 .sw-rd-root .rd-row-link:hover { color: var(--primary); }
-.sw-rd-root .border-border .sw-table-frame small { display: block; color: var(--muted-foreground); }
+.sw-rd-root :is(.border-border, .sw-data-card) .sw-table-frame small { display: block; color: var(--muted-foreground); }
 
 .sw-rd-root .ops-main > .sw-page-shell {
   width: 100%;

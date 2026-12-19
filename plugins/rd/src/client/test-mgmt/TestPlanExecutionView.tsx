@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPage,
@@ -342,7 +343,7 @@ export function TestPlanExecutionView({
 
       {errorMsg && <Alert variant="destructive" onRetry={loadRuns}>{errorMsg}</Alert>}
 
-      <div className="rd-tm-card rd-tm-exec-summary" data-exec-summary="true">
+      <WorkbenchDataCard className="rd-tm-exec-summary" data-exec-summary="true">
         <div className="rd-tm-exec-stats">
           <span>
             已测 <strong className="rd-tm-stat-strong">{stats.executed}/{stats.total}</strong>
@@ -379,10 +380,10 @@ export function TestPlanExecutionView({
             <div className="rd-tm-prog-seg rd-tm-prog-seg--block" style={{ width: `${blockPct}%` }} />
           </div>
         </div>
-      </div>
+      </WorkbenchDataCard>
 
       <div className="rd-tm-split">
-        <div className="rd-tm-card rd-tm-tree-card" data-collapsed={treeCollapsed ? 'true' : undefined}>
+        <WorkbenchDataCard className="rd-tm-tree-card" data-collapsed={treeCollapsed ? 'true' : undefined}>
           <div className="rd-tm-tree-head">
             {!treeCollapsed && <span>测试模块</span>}
             <Button
@@ -409,36 +410,40 @@ export function TestPlanExecutionView({
                 <span className="rd-tm-tree-cnt">{mod.count}</span>
               </button>
             ))}
-        </div>
+        </WorkbenchDataCard>
 
-        <div className="rd-tm-card rd-tm-split-main">
-          <WorkbenchDataTableToolbar
-            search={{
-              'aria-label': '搜索执行用例',
-              placeholder: '搜索用例编号或标题…',
-              value: search,
-              onChange: (e) => setSearch(e.target.value),
-            }}
-            filters={
-              <WorkbenchFacetedFilter
-                title="执行结果"
-                value={resultFilter}
-                onChange={setResultFilter}
-                options={[
-                  { value: 'pass', label: '通过', count: runs.filter((r) => r.result === 'pass').length },
-                  { value: 'fail', label: '失败', count: runs.filter((r) => r.result === 'fail').length },
-                  { value: 'block', label: '阻塞', count: runs.filter((r) => r.result === 'block').length },
-                  { value: 'untested', label: '未测', count: runs.filter((r) => r.result === 'untested').length },
-                  { value: 'retest', label: '待复测', count: runs.filter((r) => r.retestRequired).length },
-                ]}
-              />
-            }
-            hasActiveFilters={hasFilters}
-            onReset={() => {
-              setSearch('');
-              setResultFilter([]);
-            }}
-          />
+        <WorkbenchDataCard
+          className="rd-tm-split-main"
+          toolbar={
+            <WorkbenchDataTableToolbar
+              search={{
+                'aria-label': '搜索执行用例',
+                placeholder: '搜索用例编号或标题…',
+                value: search,
+                onChange: (e) => setSearch(e.target.value),
+              }}
+              filters={
+                <WorkbenchFacetedFilter
+                  title="执行结果"
+                  value={resultFilter}
+                  onChange={setResultFilter}
+                  options={[
+                    { value: 'pass', label: '通过', count: runs.filter((r) => r.result === 'pass').length },
+                    { value: 'fail', label: '失败', count: runs.filter((r) => r.result === 'fail').length },
+                    { value: 'block', label: '阻塞', count: runs.filter((r) => r.result === 'block').length },
+                    { value: 'untested', label: '未测', count: runs.filter((r) => r.result === 'untested').length },
+                    { value: 'retest', label: '待复测', count: runs.filter((r) => r.retestRequired).length },
+                  ]}
+                />
+              }
+              hasActiveFilters={hasFilters}
+              onReset={() => {
+                setSearch('');
+                setResultFilter([]);
+              }}
+            />
+          }
+        >
 
           <div className="rd-tm-table-wrap">
             <Table className="rd-tm-table" aria-label="计划执行用例列表">
@@ -561,7 +566,7 @@ export function TestPlanExecutionView({
             </span>
             {pagination}
           </div>
-        </div>
+        </WorkbenchDataCard>
       </div>
 
       {/* Step Execution Detail Drawer */}

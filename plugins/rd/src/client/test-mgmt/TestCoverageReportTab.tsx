@@ -8,6 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
 } from '@soundworkbench/workbench-kit/patterns';
@@ -94,7 +95,7 @@ export function TestCoverageReportTab({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-test-report-panel="true">
       {/* Top 4 Equal-Width 1px Bordered KPI Cards (Zero Left Color Bars) */}
       <div className="rd-tm-kpi-grid" data-test-kpi-grid="true">
-        <div className="rd-tm-card rd-tm-kpi-card" data-kpi-card="active-plans">
+        <WorkbenchDataCard className="rd-tm-kpi-card" data-kpi-card="active-plans">
           <div className="rd-tm-kpi-label">活跃测试计划</div>
           <div className="rd-tm-kpi-value" data-tone="brand">
             {kpis.activePlans}
@@ -102,9 +103,9 @@ export function TestCoverageReportTab({
           <div className="rd-tm-kpi-sub">
             共 {kpis.totalPlans} 项计划 · {kpis.completedPlans} 项已完成
           </div>
-        </div>
+        </WorkbenchDataCard>
 
-        <div className="rd-tm-card rd-tm-kpi-card" data-kpi-card="pass-rate">
+        <WorkbenchDataCard className="rd-tm-kpi-card" data-kpi-card="pass-rate">
           <div className="rd-tm-kpi-label">整体通过率</div>
           <div className="rd-tm-kpi-value" data-tone={kpis.overallPassRate >= 80 ? 'ok' : undefined}>
             {kpis.overallPassRate.toFixed(1)}%
@@ -112,9 +113,9 @@ export function TestCoverageReportTab({
           <div className="rd-tm-kpi-sub">
             已通过 {kpis.passedRuns} / 总计 {kpis.totalRuns} 条执行实例
           </div>
-        </div>
+        </WorkbenchDataCard>
 
-        <div className="rd-tm-card rd-tm-kpi-card" data-kpi-card="req-coverage">
+        <WorkbenchDataCard className="rd-tm-kpi-card" data-kpi-card="req-coverage">
           <div className="rd-tm-kpi-label">需求测试覆盖率</div>
           <div className="rd-tm-kpi-value">
             {kpis.reqCoverageRate.toFixed(1)}%
@@ -122,56 +123,60 @@ export function TestCoverageReportTab({
           <div className="rd-tm-kpi-sub">
             {kpis.linkedRequirementsCount} / {kpis.totalRequirements} 项需求已关联用例
           </div>
-        </div>
+        </WorkbenchDataCard>
 
-        <div className="rd-tm-card rd-tm-kpi-card" data-kpi-card="open-issues">
+        <WorkbenchDataCard className="rd-tm-kpi-card" data-kpi-card="open-issues">
           <div className="rd-tm-kpi-label">测试转出待闭环问题</div>
           <div className="rd-tm-kpi-value" data-tone={kpis.openIssuesFromTests > 0 ? 'danger' : undefined}>
             {kpis.openIssuesFromTests}
           </div>
           <div className="rd-tm-kpi-sub">全部自动同步至「开发 → 问题」</div>
-        </div>
+        </WorkbenchDataCard>
       </div>
 
       {/* Requirement Traceability Matrix (RTM) */}
-      <div className="rd-tm-card" data-rtm-card="true">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索需求追踪矩阵',
-            placeholder: '搜索需求编号、名称或项目…',
-            value: search,
-            onChange: (e) => setSearch(e.target.value),
-          }}
-          filters={
-            <>
-              <span className="rd-tm-rtm-head-title">需求追踪矩阵（RTM）</span>
-              {projectOptions.length > 0 && (
+      <WorkbenchDataCard
+        data-rtm-card="true"
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索需求追踪矩阵',
+              placeholder: '搜索需求编号、名称或项目…',
+              value: search,
+              onChange: (e) => setSearch(e.target.value),
+            }}
+            filters={
+              <>
+                <span className="rd-tm-rtm-head-title">需求追踪矩阵（RTM）</span>
+                {projectOptions.length > 0 && (
+                  <WorkbenchFacetedFilter
+                    title="关联项目"
+                    value={projectFilter}
+                    onChange={setProjectFilter}
+                    options={projectOptions}
+                  />
+                )}
                 <WorkbenchFacetedFilter
-                  title="关联项目"
-                  value={projectFilter}
-                  onChange={setProjectFilter}
-                  options={projectOptions}
+                  title="覆盖状态"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={COVERAGE_STATUSES.map((s) => ({
+                    value: s,
+                    label: COVERAGE_STATUS_LABELS[s].label,
+                    count: rtmItems.filter((item) => item.coverageStatus === s).length,
+                  }))}
                 />
-              )}
-              <WorkbenchFacetedFilter
-                title="覆盖状态"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={COVERAGE_STATUSES.map((s) => ({
-                  value: s,
-                  label: COVERAGE_STATUS_LABELS[s].label,
-                  count: rtmItems.filter((item) => item.coverageStatus === s).length,
-                }))}
-              />
-            </>
-          }
-          hasActiveFilters={hasFilters}
-          onReset={() => {
-            setSearch('');
-            setProjectFilter([]);
-            setStatusFilter([]);
-          }}
-        />
+              </>
+            }
+            hasActiveFilters={hasFilters}
+            onReset={() => {
+              setSearch('');
+              setProjectFilter([]);
+              setStatusFilter([]);
+            }}
+          />
+        }
+      >
 
         <div className="rd-tm-table-wrap">
           <Table className="rd-tm-table" aria-label="需求追踪矩阵表">
@@ -274,7 +279,7 @@ export function TestCoverageReportTab({
           </span>
           {pagination}
         </div>
-      </div>
+      </WorkbenchDataCard>
     </div>
   );
 }

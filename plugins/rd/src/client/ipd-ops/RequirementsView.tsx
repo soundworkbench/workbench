@@ -5,17 +5,14 @@ import {
   Button,
   Checkbox,
   StatusPill,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Textarea,
+  WorkbenchDataCard,
+  WorkbenchDataTable,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPageHeader,
 } from '@soundworkbench/workbench-kit/patterns';
+import type { ColumnDef } from '@tanstack/react-table';
 import { ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react';
 import {
   IPD_REQ_LAYERS,
@@ -99,6 +96,75 @@ interface ReqTreeNode {
   item: IpdRequirementRecord;
   children: IpdRequirementRecord[];
 }
+
+interface ReqRow {
+  item: IpdRequirementRecord;
+  depth: 0 | 1;
+  childCount: number;
+  isCollapsed: boolean;
+  projectName: string;
+  checked: boolean;
+  onToggleSelect: (id: number, checked: boolean) => void;
+  onToggleSelectAll: (checked: boolean) => void;
+  onToggleCollapse: (id: number) => void;
+  onOpenEdit: (item: IpdRequirementRecord) => void;
+}
+
+function ReqSelection({ item, checked, onToggleSelect }: ReqRow) {
+  return (
+    <span className="rd-col-check" onClick={stopClick}>
+      <Checkbox
+        aria-label={`选择需求 ${item.reqCode}`}
+        data-req-select={item.id}
+        checked={checked}
+        onCheckedChange={(v) => onToggleSelect(item.id, v === true)}
+      />
+    </span>
+  );
+}
+
+const reqColumns: ColumnDef<ReqRow>[] = [
+  {
+    id: 'select',
+    header: ({ table }) => {
+      const tableRows = table.getCoreRowModel().rows;
+      const allSelected = tableRows.length > 0 && tableRows.every((r) => r.original.checked);
+      return (
+        <span className="rd-col-check" onClick={stopClick}>
+          <Checkbox aria-label="全选需求" disabled={tableRows.length === 0} checked={allSelected}
+            onCheckedChange={(v) => tableRows[0]?.original.onToggleSelectAll(v === true)} />
+        </span>
+      );
+    },
+    cell: ({ row }) => <ReqSelection {...row.original} />,
+  },
+  {
+    id: 'title',
+    header: '需求标题',
+    cell: ({ row: { original: { item, depth, childCount, isCollapsed, onToggleCollapse, onOpenEdit } } }) => (
+      <div className={depth === 1 ? 'rd-sub-indent' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {depth === 0 && childCount > 0 ? (
+          <button type="button" className="rd-expand-btn" aria-label={`${isCollapsed ? '展开' : '折叠'}子需求 ${item.title}`}
+            aria-expanded={!isCollapsed} onClick={(e) => { e.stopPropagation(); onToggleCollapse(item.id); }}>
+            {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+          </button>
+        ) : null}
+        <div style={{ minWidth: 0 }}>
+          <button type="button" className="rd-row-link rd-cell-clamp-2" data-req-row={item.reqCode}
+            title={item.title} onClick={() => onOpenEdit(item)}>{item.title}</button>
+          {childCount > 0 ? <div style={{ fontSize: 11.5, color: 'var(--muted-foreground)' }}>{childCount} 项子需求</div> : null}
+        </div>
+      </div>
+    ),
+  },
+  { id: 'project', header: '所属项目', cell: ({ row: { original: { projectName } } }) => <span className="rd-col-nowrap">{projectName}</span> },
+  { id: 'reqLayer', header: '层级', cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap">{IPD_REQ_LAYER_LABELS[item.reqLayer]}</span> },
+  { id: 'source', header: '来源', cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap">{item.source}</span> },
+  { id: 'priority', header: '优先级', cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap"><StatusPill tone={REQ_PRIORITY_TONE[item.priority]}>{item.priority}</StatusPill></span> },
+  { id: 'status', header: '状态', cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap"><StatusPill tone={REQ_STATUS_TONE[item.status]}>{item.status}</StatusPill></span> },
+  { id: 'linkedTaskCount', header: () => <span className="rd-align-right">关联任务</span>, cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap rd-align-right">{item.linkedTaskCount}</span> },
+  { id: 'ownerName', header: '负责人', cell: ({ row: { original: { item } } }) => <span className="rd-col-nowrap">{item.ownerName || '—'}</span> },
+];
 
 export function RequirementsView({
   projectId,
@@ -243,8 +309,7 @@ export function RequirementsView({
     if (!projectId) setProjectFilter([]);
   };
 
-  const allSelected = visibleFlat.length > 0 && visibleFlat.every((r) => selectedIds.has(r.item.id));
-  const toggleSelectAll = (checked: boolean) => {
+  const toggleSelectAll = useCallback((checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       for (const row of visibleFlat) {
@@ -253,15 +318,23 @@ export function RequirementsView({
       }
       return next;
     });
-  };
-  const toggleSelectRow = (id: number, checked: boolean) => {
+  }, [visibleFlat]);
+  const toggleSelectRow = useCallback((id: number, checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
-  };
+  }, []);
+  const toggleCollapseRow = useCallback((id: number) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   const openCreate = () => {
     setEditing(null);
@@ -379,6 +452,19 @@ export function RequirementsView({
     }));
   }, [allItems, projectMap, projectOptions]);
 
+  const tableData = useMemo<ReqRow[]>(() => visibleFlat.map(({ item, depth, childCount }) => ({
+    item,
+    depth,
+    childCount,
+    isCollapsed: collapsedIds.has(item.id),
+    projectName: projectLabelFor(item.projectId, projectMap),
+    checked: selectedIds.has(item.id),
+    onToggleSelect: toggleSelectRow,
+    onToggleSelectAll: toggleSelectAll,
+    onToggleCollapse: toggleCollapseRow,
+    onOpenEdit: openEdit,
+  })), [visibleFlat, collapsedIds, projectMap, selectedIds, toggleSelectRow, toggleSelectAll, toggleCollapseRow]);
+
   return (
     <section className={embedded ? 'rd-ipd-embedded' : 'rd-ipd-page'} data-ipd-view="requirements">
       {!embedded && (
@@ -395,171 +481,103 @@ export function RequirementsView({
 
       {errorMsg && <Alert variant="destructive" onRetry={loadList}>{errorMsg}</Alert>}
 
-      <div className="rd-ledger-card">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索需求',
-            placeholder: '搜索需求编号、标题或负责人…',
-            value: query,
-            onChange: (e) => setQuery(e.target.value),
-          }}
-          actions={embedded && !readOnly ? (
-            <Button className="cs-btn--primary" data-action="new-requirement" onClick={openCreate}>
-              <Plus size={14} aria-hidden />
-              新建需求
-            </Button>
-          ) : undefined}
-          filters={
-            <>
-              <WorkbenchFacetedFilter
-                title="层级"
-                value={layerFilter}
-                onChange={setLayerFilter}
-                options={IPD_REQ_LAYERS.map((value) => ({
-                  value,
-                  label: IPD_REQ_LAYER_LABELS[value],
-                  count: allItems.filter((r) => r.reqLayer === value).length,
-                }))}
-              />
-              <WorkbenchFacetedFilter
-                title="来源"
-                value={sourceFilter}
-                onChange={setSourceFilter}
-                options={IPD_REQ_SOURCES.map((value) => ({
-                  value,
-                  label: value,
-                  count: allItems.filter((r) => r.source === value).length,
-                }))}
-              />
-              <WorkbenchFacetedFilter
-                title="优先级"
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-                options={IPD_REQ_PRIORITIES.map((value) => ({
-                  value,
-                  label: value,
-                  count: allItems.filter((r) => r.priority === value).length,
-                }))}
-              />
-              <WorkbenchFacetedFilter
-                title="状态"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={IPD_REQ_STATUSES.map((value) => ({
-                  value,
-                  label: value,
-                  count: allItems.filter((r) => r.status === value).length,
-                }))}
-              />
-              {!projectId && projectFacetOptions.length > 0 && (
+      <WorkbenchDataCard
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索需求',
+              placeholder: '搜索需求编号、标题或负责人…',
+              value: query,
+              onChange: (e) => setQuery(e.target.value),
+            }}
+            actions={embedded && !readOnly ? (
+              <Button className="cs-btn--primary" data-action="new-requirement" onClick={openCreate}>
+                <Plus size={14} aria-hidden />
+                新建需求
+              </Button>
+            ) : undefined}
+            filters={
+              <>
                 <WorkbenchFacetedFilter
-                  title="项目"
-                  value={projectFilter}
-                  onChange={setProjectFilter}
-                  options={projectFacetOptions}
+                  title="层级"
+                  value={layerFilter}
+                  onChange={setLayerFilter}
+                  options={IPD_REQ_LAYERS.map((value) => ({
+                    value,
+                    label: IPD_REQ_LAYER_LABELS[value],
+                    count: allItems.filter((r) => r.reqLayer === value).length,
+                  }))}
                 />
-              )}
-            </>
-          }
-          hasActiveFilters={hasActiveFilters}
-          onReset={resetFilters}
-        />
-
-        <div className="rd-ledger-table-wrap">
-          <Table className="rd-ledger-table" aria-label="需求列表">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="rd-col-check" onClick={stopClick}>
-                  <Checkbox
-                    aria-label="全选需求"
-                    disabled={!visibleFlat.length}
-                    checked={allSelected}
-                    onCheckedChange={(v) => toggleSelectAll(v === true)}
+                <WorkbenchFacetedFilter
+                  title="来源"
+                  value={sourceFilter}
+                  onChange={setSourceFilter}
+                  options={IPD_REQ_SOURCES.map((value) => ({
+                    value,
+                    label: value,
+                    count: allItems.filter((r) => r.source === value).length,
+                  }))}
+                />
+                <WorkbenchFacetedFilter
+                  title="优先级"
+                  value={priorityFilter}
+                  onChange={setPriorityFilter}
+                  options={IPD_REQ_PRIORITIES.map((value) => ({
+                    value,
+                    label: value,
+                    count: allItems.filter((r) => r.priority === value).length,
+                  }))}
+                />
+                <WorkbenchFacetedFilter
+                  title="状态"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={IPD_REQ_STATUSES.map((value) => ({
+                    value,
+                    label: value,
+                    count: allItems.filter((r) => r.status === value).length,
+                  }))}
+                />
+                {!projectId && projectFacetOptions.length > 0 && (
+                  <WorkbenchFacetedFilter
+                    title="项目"
+                    value={projectFilter}
+                    onChange={setProjectFilter}
+                    options={projectFacetOptions}
                   />
-                </TableHead>
-                <TableHead>需求标题</TableHead>
-                <TableHead>所属项目</TableHead>
-                <TableHead>层级</TableHead>
-                <TableHead>来源</TableHead>
-                <TableHead>优先级</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>关联任务</TableHead>
-                <TableHead>负责人</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && !data ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">正在加载需求数据…</TableCell></TableRow>
-              ) : visibleFlat.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">当前筛选条件下暂无需求记录</TableCell></TableRow>
-              ) : (
-                visibleFlat.map(({ item, depth, childCount }) => {
-                  const isCollapsed = collapsedIds.has(item.id);
-                  return (
-                    <TableRow
-                      key={item.id}
-                      className={depth === 1 ? 'rd-subrow' : undefined}
-                      data-req-row={item.reqCode}
-                      data-clickable="true"
-                      onClick={() => openEdit(item)}
-                    >
-                      <TableCell className="rd-col-check" onClick={stopClick}>
-                        <Checkbox
-                          aria-label={`选择需求 ${item.reqCode}`}
-                          data-req-select={item.id}
-                          checked={selectedIds.has(item.id)}
-                          onCheckedChange={(v) => toggleSelectRow(item.id, v === true)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className={depth === 1 ? 'rd-sub-indent' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          {depth === 0 && childCount > 0 ? (
-                            <button
-                              type="button"
-                              className="rd-expand-btn"
-                              aria-label={`${isCollapsed ? '展开' : '折叠'}子需求 ${item.title}`}
-                              aria-expanded={!isCollapsed}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setCollapsedIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(item.id)) next.delete(item.id);
-                                  else next.add(item.id);
-                                  return next;
-                                });
-                              }}
-                            >
-                              {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                            </button>
-                          ) : null}
-                          <div style={{ minWidth: 0 }}>
-                            <div className="rd-cell-clamp-2" title={item.title} style={{ fontWeight: 500 }}>{item.title}</div>
-                            {childCount > 0 ? (
-                              <div style={{ fontSize: 11.5, color: 'var(--muted-foreground)' }}>{childCount} 项子需求</div>
-                            ) : null}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="rd-col-nowrap">{projectLabelFor(item.projectId, projectMap)}</TableCell>
-                      <TableCell className="rd-col-nowrap">{IPD_REQ_LAYER_LABELS[item.reqLayer]}</TableCell>
-                      <TableCell className="rd-col-nowrap">{item.source}</TableCell>
-                      <TableCell className="rd-col-nowrap"><StatusPill tone={REQ_PRIORITY_TONE[item.priority]}>{item.priority}</StatusPill></TableCell>
-                      <TableCell className="rd-col-nowrap"><StatusPill tone={REQ_STATUS_TONE[item.status]}>{item.status}</StatusPill></TableCell>
-                      <TableCell className="rd-col-nowrap rd-align-right">{item.linkedTaskCount}</TableCell>
-                      <TableCell className="rd-col-nowrap">{item.ownerName || '—'}</TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                )}
+              </>
+            }
+            hasActiveFilters={hasActiveFilters}
+            onReset={resetFilters}
+          />
+        }
+      >
+        <div
+          data-ipd-ops-table="requirements"
+          onClick={(event) => {
+            const target = event.target as Element;
+            if (target.closest('button, input, [role="checkbox"], td:first-child')) return;
+            target.closest('tr')?.querySelector<HTMLButtonElement>('[data-req-row]')?.click();
+          }}
+        >
+          <WorkbenchDataTable<ReqRow>
+            label="需求列表"
+            data={tableData}
+            columns={reqColumns}
+            rowKey={(row) => row.item.id}
+            selected={(row) => row.checked}
+            loading={loading && !data}
+            pagination={null}
+            empty="当前筛选条件下暂无需求记录"
+          />
         </div>
 
         <LedgerFooter
           summary={`共 ${filteredItems.length} 条需求${selectedIds.size > 0 ? ` · 已选 ${selectedIds.size} 条` : ''}`}
           pagination={pagination}
         />
-      </div>
+      </WorkbenchDataCard>
 
       <RightDrawer
         open={drawerOpen}

@@ -341,6 +341,8 @@ describe('TasksWbsView', () => {
     data.tree[0]!.title = longTitle;
     const projects = [{ projectId: data.tree[0]!.projectId, projectName: '核验研发项目' }];
     await act(async () => root.render(<TasksWbsView initialData={data} projectOptions={projects} />));
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.querySelector('[data-ipd-ops-table="tasks"] .sw-table-frame table[aria-label="研发任务表"]')).toBeTruthy();
     const expand = container.querySelector<HTMLButtonElement>('[data-task-toggle]')!;
     expect(expand.getAttribute('aria-expanded')).toBe('true');
@@ -666,6 +668,8 @@ describe('TimesheetView', () => {
   it('switches to 月度汇总 tab and preserves draft hours on return to 日常填报', async () => {
     const { list, summary } = makeTimesheetFixtures();
     await act(async () => root.render(<TimesheetView initialList={list} initialSummary={summary} />));
+    expect(container.querySelector('[data-slot="data-card"][data-ipd-ops-table="timesheets"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     const hours = screen.getByLabelText('实际工时') as HTMLInputElement;
     fireEvent.change(hours, {target: {value:'3'}});
     await act(async () => { fireEvent.click(screen.getByRole('tab', { name: '月度汇总' })); });

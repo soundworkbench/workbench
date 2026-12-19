@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
 } from '@soundworkbench/workbench-kit/patterns';
@@ -371,7 +372,7 @@ export function TestCaseLibraryTab({
   return (
     <>
       <div className="rd-tm-split" data-test-cases-panel="true">
-        <div className="rd-tm-card rd-tm-tree-card" data-collapsed={treeCollapsed ? 'true' : undefined}>
+        <WorkbenchDataCard className="rd-tm-tree-card" data-collapsed={treeCollapsed ? 'true' : undefined}>
           <div className="rd-tm-tree-head">
             {!treeCollapsed && <span>产品线与标准目录</span>}
             <div className="rd-tm-tree-head-actions">
@@ -413,45 +414,49 @@ export function TestCaseLibraryTab({
                 <span className="rd-tm-tree-cnt">{entry.count}</span>
               </button>
             ))}
-        </div>
+        </WorkbenchDataCard>
 
-        <div className="rd-tm-card rd-tm-split-main">
-          <WorkbenchDataTableToolbar
-            search={{
-              'aria-label': '搜索测试用例',
-              placeholder: '搜索用例编号、名称或需求号…',
-              value: search,
-              onChange: (e) => setSearch(e.target.value),
-            }}
-            filters={
-              <>
-                <WorkbenchFacetedFilter
-                  title="优先级"
-                  value={priorityFilter}
-                  onChange={setPriorityFilter}
-                  options={PRIORITIES.map((p) => ({
-                    value: p,
-                    label: p,
-                    count: cases.filter((c) => c.priority === p).length,
-                  }))}
-                />
-                {typeOptions.length > 0 && (
+        <WorkbenchDataCard
+          className="rd-tm-split-main"
+          toolbar={
+            <WorkbenchDataTableToolbar
+              search={{
+                'aria-label': '搜索测试用例',
+                placeholder: '搜索用例编号、名称或需求号…',
+                value: search,
+                onChange: (e) => setSearch(e.target.value),
+              }}
+              filters={
+                <>
                   <WorkbenchFacetedFilter
-                    title="类型"
-                    value={typeFilter}
-                    onChange={setTypeFilter}
-                    options={typeOptions}
+                    title="优先级"
+                    value={priorityFilter}
+                    onChange={setPriorityFilter}
+                    options={PRIORITIES.map((p) => ({
+                      value: p,
+                      label: p,
+                      count: cases.filter((c) => c.priority === p).length,
+                    }))}
                   />
-                )}
-              </>
-            }
-            hasActiveFilters={hasFilters}
-            onReset={() => {
-              setSearch('');
-              setPriorityFilter([]);
-              setTypeFilter([]);
-            }}
-          />
+                  {typeOptions.length > 0 && (
+                    <WorkbenchFacetedFilter
+                      title="类型"
+                      value={typeFilter}
+                      onChange={setTypeFilter}
+                      options={typeOptions}
+                    />
+                  )}
+                </>
+              }
+              hasActiveFilters={hasFilters}
+              onReset={() => {
+                setSearch('');
+                setPriorityFilter([]);
+                setTypeFilter([]);
+              }}
+            />
+          }
+        >
 
           {selectedIds.size > 0 && (
             <div className="rd-tm-batch-bar" role="toolbar" aria-label="测试用例批量操作">
@@ -570,7 +575,7 @@ export function TestCaseLibraryTab({
             </span>
             {pagination}
           </div>
-        </div>
+        </WorkbenchDataCard>
       </div>
 
       {/* Case Detail Drawer */}

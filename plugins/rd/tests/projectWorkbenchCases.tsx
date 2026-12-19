@@ -140,6 +140,8 @@ export function projectWorkbenchCases() {
     await import('../src/client/capacity-baseline/index');
     const { container } = render(<ScheduleView initialData={weeklyLoad} />);
     expect(container.querySelector('h1')?.textContent).toBe('人员排期');
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.textContent).toContain('声学系统工程师');
     expect(container.textContent).toContain('超载');
 
@@ -230,6 +232,8 @@ export function projectWorkbenchCases() {
       />,
     );
     expect(container.querySelector('h1')?.textContent).toBe('阶段评审');
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['评审流程', '评审要素']);
 
     const jumpBtn = container.querySelector<HTMLButtonElement>('[data-open-review-detail="PRJ-A:gate_dev"]')!;
@@ -237,6 +241,8 @@ export function projectWorkbenchCases() {
     expect(onOpenProjectReview).toHaveBeenCalledWith('PRJ-A', 'gate_dev');
 
     fireEvent.click(screen.getByRole('tab', { name: '评审要素' }));
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.textContent).toContain('市场需求包');
     expect(container.textContent).toContain('原理图与 EBOM 基线冻结');
   });

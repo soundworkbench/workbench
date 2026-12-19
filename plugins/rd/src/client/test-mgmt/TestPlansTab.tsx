@@ -9,6 +9,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
 } from '@soundworkbench/workbench-kit/patterns';
@@ -217,43 +218,47 @@ export function TestPlansTab({
 
   return (
     <>
-      <div className="rd-tm-card" data-test-plans-panel="true">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索测试计划',
-            placeholder: '搜索计划名称、项目或负责人…',
-            value: search,
-            onChange: (e) => setSearch(e.target.value),
-          }}
-          filters={
-            <>
-              {projectFacetOptions.length > 0 && (
+      <WorkbenchDataCard
+        data-test-plans-panel="true"
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索测试计划',
+              placeholder: '搜索计划名称、项目或负责人…',
+              value: search,
+              onChange: (e) => setSearch(e.target.value),
+            }}
+            filters={
+              <>
+                {projectFacetOptions.length > 0 && (
+                  <WorkbenchFacetedFilter
+                    title="关联项目"
+                    value={projectFilter}
+                    onChange={setProjectFilter}
+                    options={projectFacetOptions}
+                  />
+                )}
+                {typeFacetOptions.length > 0 && (
+                  <WorkbenchFacetedFilter
+                    title="测试类型"
+                    value={typeFilter}
+                    onChange={setTypeFilter}
+                    options={typeFacetOptions}
+                  />
+                )}
                 <WorkbenchFacetedFilter
-                  title="关联项目"
-                  value={projectFilter}
-                  onChange={setProjectFilter}
-                  options={projectFacetOptions}
+                  title="状态"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={statusFacetOptions}
                 />
-              )}
-              {typeFacetOptions.length > 0 && (
-                <WorkbenchFacetedFilter
-                  title="测试类型"
-                  value={typeFilter}
-                  onChange={setTypeFilter}
-                  options={typeFacetOptions}
-                />
-              )}
-              <WorkbenchFacetedFilter
-                title="状态"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={statusFacetOptions}
-              />
-            </>
-          }
-          hasActiveFilters={hasFilters}
-          onReset={resetFilters}
-        />
+              </>
+            }
+            hasActiveFilters={hasFilters}
+            onReset={resetFilters}
+          />
+        }
+      >
 
         {selectedIds.size > 0 && (
           <div className="rd-tm-batch-bar" role="toolbar" aria-label="测试计划批量操作">
@@ -398,7 +403,7 @@ export function TestPlansTab({
           </span>
           {pagination}
         </div>
-      </div>
+      </WorkbenchDataCard>
 
       <TestDrawer
         open={createOpen && canWrite}

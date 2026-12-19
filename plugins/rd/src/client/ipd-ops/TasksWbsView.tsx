@@ -6,6 +6,7 @@ import { formatProjectDisplayName } from '../ui/formatFileSize';
 import { useListPage } from '../ui/useListPage';
 import {
   Button,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPageHeader,
@@ -484,42 +485,46 @@ export function TasksWbsView({
         </div>
       </div>
 
-      <div className="rd-ledger-card cs-sheet-panel rd-list-card border-border">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索任务', placeholder: '搜索任务编号、标题、阶段或责任人…',
-            value: query, onChange: event => setQuery(event.target.value),
-          }}
-          filters={columns.filters && <>
-            <WorkbenchFacetedFilter title="状态" value={statusFilter} onChange={setStatusFilter}
-              options={IPD_TASK_STATUSES.map(value => ({
-                value,
-                label: IPD_TASK_STATUS_LABELS[value],
-                count: scopeFlat.filter(t => t.status === value).length,
-              }))} />
-            <WorkbenchFacetedFilter title="优先级" value={priorityFilter} onChange={setPriorityFilter}
-              options={IPD_TASK_PRIORITIES.map(value => ({
-                value,
-                label: IPD_TASK_PRIORITY_LABELS[value],
-                count: scopeFlat.filter(t => t.priority === value).length,
-              }))} />
-            {createRequest === undefined && (
-              <WorkbenchFacetedFilter title="产品线" value={lineFilter} onChange={changeLines}
-                options={lineOptions} />
-            )}
-            {!projectId && availableProjects.length > 0 && (
-              <WorkbenchFacetedFilter title="项目" value={projectFilter} onChange={setProjectFilter}
-                options={availableProjects.map(p => ({
-                  value: p.projectId,
-                  label: formatProjectDisplayName(p.projectId, p.projectName),
-                  count: scopeFlat.filter(t => t.projectId === p.projectId).length,
+      <WorkbenchDataCard
+        className="rd-list-card"
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索任务', placeholder: '搜索任务编号、标题、阶段或责任人…',
+              value: query, onChange: event => setQuery(event.target.value),
+            }}
+            filters={columns.filters && <>
+              <WorkbenchFacetedFilter title="状态" value={statusFilter} onChange={setStatusFilter}
+                options={IPD_TASK_STATUSES.map(value => ({
+                  value,
+                  label: IPD_TASK_STATUS_LABELS[value],
+                  count: scopeFlat.filter(t => t.status === value).length,
                 }))} />
-            )}
-          </>}
-          hasActiveFilters={hasActiveFilters}
-          onReset={resetFilters}
-          actions={viewMode === 'list' ? columns.toggle : undefined}
-        />
+              <WorkbenchFacetedFilter title="优先级" value={priorityFilter} onChange={setPriorityFilter}
+                options={IPD_TASK_PRIORITIES.map(value => ({
+                  value,
+                  label: IPD_TASK_PRIORITY_LABELS[value],
+                  count: scopeFlat.filter(t => t.priority === value).length,
+                }))} />
+              {createRequest === undefined && (
+                <WorkbenchFacetedFilter title="产品线" value={lineFilter} onChange={changeLines}
+                  options={lineOptions} />
+              )}
+              {!projectId && availableProjects.length > 0 && (
+                <WorkbenchFacetedFilter title="项目" value={projectFilter} onChange={setProjectFilter}
+                  options={availableProjects.map(p => ({
+                    value: p.projectId,
+                    label: formatProjectDisplayName(p.projectId, p.projectName),
+                    count: scopeFlat.filter(t => t.projectId === p.projectId).length,
+                  }))} />
+              )}
+            </>}
+            hasActiveFilters={hasActiveFilters}
+            onReset={resetFilters}
+            actions={viewMode === 'list' ? columns.toggle : undefined}
+          />
+        }
+      >
 
         {!readOnly && <BulkActionBar
           entityType="tasks"
@@ -630,7 +635,7 @@ export function TasksWbsView({
             }}
           />
         )}
-      </div>
+      </WorkbenchDataCard>
 
       <TaskEditDrawer
         task={readOnly ? null : editingTask}

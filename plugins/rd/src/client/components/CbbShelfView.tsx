@@ -1,6 +1,7 @@
 import {
   Checkbox,
   Table,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
 } from '@soundworkbench/workbench-kit/patterns';
@@ -410,35 +411,40 @@ export function CbbShelfView({
         </div>
       </section>
 
-      <section className="cs-sheet-panel cs-enter" data-cbb-panel="true">
-        <WorkbenchDataTableToolbar
-          search={{
-            id: 'cbbSearch',
-            placeholder: '搜索 SAP 料号、模块名或适用成品…',
-            'aria-label': '搜索 CBB 货架',
-            value: query,
-            onChange: (e) => setQuery(e.target.value),
-          }}
-          filters={
-            <WorkbenchFacetedFilter
-              title="CBB 分类"
-              options={categoryFilterOptions}
-              value={filterKey === 'ALL' ? [] : [filterKey]}
-              onChange={(next) =>
-                setFilterKey((next[next.length - 1] ?? 'ALL') as CbbFilterKey)
-              }
-            />
-          }
-          actions={embedded ? headerActions : undefined}
-          onReset={
-            filterKey !== 'ALL' || query.trim()
-              ? () => {
-                  setFilterKey('ALL');
-                  setQuery('');
+      <WorkbenchDataCard
+        className="cs-enter"
+        data-cbb-panel="true"
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              id: 'cbbSearch',
+              placeholder: '搜索 SAP 料号、模块名或适用成品…',
+              'aria-label': '搜索 CBB 货架',
+              value: query,
+              onChange: (e) => setQuery(e.target.value),
+            }}
+            filters={
+              <WorkbenchFacetedFilter
+                title="CBB 分类"
+                options={categoryFilterOptions}
+                value={filterKey === 'ALL' ? [] : [filterKey]}
+                onChange={(next) =>
+                  setFilterKey((next[next.length - 1] ?? 'ALL') as CbbFilterKey)
                 }
-              : undefined
-          }
-        />
+              />
+            }
+            actions={embedded ? headerActions : undefined}
+            onReset={
+              filterKey !== 'ALL' || query.trim()
+                ? () => {
+                    setFilterKey('ALL');
+                    setQuery('');
+                  }
+                : undefined
+            }
+          />
+        }
+      >
 
           <Table className="cs-table" data-cbb-table="true">
             <thead>
@@ -553,7 +559,7 @@ export function CbbShelfView({
               )}
             </tbody>
           </Table>
-        </section>
+        </WorkbenchDataCard>
 
         <CbbTagActionModal
           open={tagModalItems !== null && tagModalItems.length > 0}

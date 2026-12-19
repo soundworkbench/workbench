@@ -31,6 +31,8 @@ const PRIMARY_LEDGER_FILES = new Set([
 ]);
 const LEDGER_CODE_RENDER_RE = />\s*\{(?:node\.taskCode|issue\.issueCode|item\.riskCode|item\.reqCode)\}\s*</g;
 const LEDGER_SYNC_BADGE_RE = /className\s*=\s*["'][^"']*rd-ro-badge[^"']*["']/g;
+// Forbid legacy hand-rolled ledger/test-mgmt card & table wrappers in src/client/
+const LEGACY_CARD_SHELL_RE = /\b(?:rd-ledger-card|rd-ledger-table-wrap|rd-tm-card)\b/g;
 
 // P2 engineering subpages ratchet (exact per-file ceiling; only allowed to decrease, never increase)
 const SLASH_HEADER_RATCHET = new Map([
@@ -92,6 +94,13 @@ export function checkRdTableGeometry(baseDir = rdRoot) {
     const rel = path.relative(baseDir, absPath).split(path.sep).join('/');
     const text = readFileSync(absPath, 'utf8');
     const cleaned = stripComments(text);
+
+    if (rel !== 'src/client/styles/select.css') {
+      const legacyShells = cleaned.match(LEGACY_CARD_SHELL_RE);
+      if (legacyShells?.length) {
+        violations.push(`${rel}: rd-table-geometry/no-legacy-data-card-shell — found legacy shell class (${Array.from(new Set(legacyShells)).join(', ')}); use <WorkbenchDataCard> instead`);
+      }
+    }
 
     if (!FORMAT_SIZE_ALLOWLIST.has(rel) && /\.tsx?$/.test(rel)) {
       const rawBytes = cleaned.match(RAW_BYTE_CONCAT_RE);
@@ -160,6 +169,12 @@ export function checkRdTableGeometry(baseDir = rdRoot) {
   }
   if (!/\.sw-rd-root\s+td\s+span\.sw-status-pill\[data-tone="quiet"\]:not\(\.rd-review\)\s*\{[^}]*padding-inline\s*:\s*0/.test(css)) {
     violations.push('src/client/styles/select.css: rd-table-geometry/quiet-pill-align — missing quiet StatusPill padding-inline: 0 rule');
+  }
+  if (!/\.sw-rd-root\s+\.sw-data-card\s*\{[^}]*overflow\s*:\s*hidden/.test(css)) {
+    violations.push('src/client/styles/select.css: rd-table-geometry/data-card-overflow — missing .sw-rd-root .sw-data-card { overflow: hidden; } rule');
+  }
+  if (!/\.sw-rd-root\s+:is\([^)]*\.sw-data-card[^)]*\)\s+\.sw-table-frame\s*\{[^}]*border\s*:\s*0[^}]*border-radius\s*:\s*0/s.test(css)) {
+    violations.push('src/client/styles/select.css: rd-table-geometry/data-card-inner-frame — missing .sw-data-card .sw-table-frame { border: 0; border-radius: 0; } rule');
   }
 
   // ---- Poteto-Mode Static Performance Gates ----

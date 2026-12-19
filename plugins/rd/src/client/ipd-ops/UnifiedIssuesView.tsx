@@ -8,6 +8,7 @@ import { formatProjectDisplayName } from '../ui/formatFileSize';
 import { useListPage } from '../ui/useListPage';
 import {
   Button,
+  WorkbenchDataCard,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPageHeader,
@@ -512,55 +513,59 @@ export function UnifiedIssuesView({
         )}
       </div>
 
-      <div className="rd-ledger-card cs-sheet-panel rd-list-card border-border">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索问题', placeholder: '搜索编号、标题、产品编码…',
-            value: query, onChange: event => setQuery(event.target.value),
-          }}
-          filters={(complaints || issueVisibility.filters) && <>
-            {complaints && <WorkbenchFacetedFilter title="产品线" value={lines} onChange={setLines}
-              options={facets ? Object.entries(facets.lines).map(([value, count]) => ({ value, label: value, count }))
-                : Array.from(new Set(tabItems.map(i => i.productLine || '未分类')), value => ({
-                value, label: value, count: tabItems.filter(i => (i.productLine || '未分类') === value).length,
-              }))} />}
-            <WorkbenchFacetedFilter
-              title="严重等级"
-              value={severityFilter}
-              onChange={setSeverityFilter}
-              options={IPD_ISSUE_SEVERITIES.map(value => ({
-                value,
-                label: IPD_ISSUE_SEVERITY_LABELS[value],
-                count: facets ? facets.severities[value] ?? 0 : tabItems.filter(i => i.severity === value).length,
-              }))}
-            />
-            <WorkbenchFacetedFilter
-              title="状态"
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={IPD_ISSUE_STATUSES.map(value => ({
-                value,
-                label: IPD_ISSUE_STATUS_LABELS[value],
-                count: facets ? facets.statuses[value] ?? 0 : tabItems.filter(i => i.status === value).length,
-              }))}
-            />
-            {!projectId && availableProjects.length > 0 && (
+      <WorkbenchDataCard
+        className="rd-list-card"
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索问题', placeholder: '搜索编号、标题、产品编码…',
+              value: query, onChange: event => setQuery(event.target.value),
+            }}
+            filters={(complaints || issueVisibility.filters) && <>
+              {complaints && <WorkbenchFacetedFilter title="产品线" value={lines} onChange={setLines}
+                options={facets ? Object.entries(facets.lines).map(([value, count]) => ({ value, label: value, count }))
+                  : Array.from(new Set(tabItems.map(i => i.productLine || '未分类')), value => ({
+                  value, label: value, count: tabItems.filter(i => (i.productLine || '未分类') === value).length,
+                }))} />}
               <WorkbenchFacetedFilter
-                title="项目"
-                value={projectFilter}
-                onChange={setProjectFilter}
-                options={availableProjects.map(p => ({
-                  value: p.projectId,
-                  label: formatProjectDisplayName(p.projectId, p.projectName),
-                  count: facets ? facets.projects[p.projectId] ?? 0 : tabItems.filter(i => i.projectId === p.projectId).length,
+                title="严重等级"
+                value={severityFilter}
+                onChange={setSeverityFilter}
+                options={IPD_ISSUE_SEVERITIES.map(value => ({
+                  value,
+                  label: IPD_ISSUE_SEVERITY_LABELS[value],
+                  count: facets ? facets.severities[value] ?? 0 : tabItems.filter(i => i.severity === value).length,
                 }))}
               />
-            )}
-          </>}
-          hasActiveFilters={hasActiveFilters}
-          onReset={resetFilters}
-          actions={columns.toggle}
-        />
+              <WorkbenchFacetedFilter
+                title="状态"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={IPD_ISSUE_STATUSES.map(value => ({
+                  value,
+                  label: IPD_ISSUE_STATUS_LABELS[value],
+                  count: facets ? facets.statuses[value] ?? 0 : tabItems.filter(i => i.status === value).length,
+                }))}
+              />
+              {!projectId && availableProjects.length > 0 && (
+                <WorkbenchFacetedFilter
+                  title="项目"
+                  value={projectFilter}
+                  onChange={setProjectFilter}
+                  options={availableProjects.map(p => ({
+                    value: p.projectId,
+                    label: formatProjectDisplayName(p.projectId, p.projectName),
+                    count: facets ? facets.projects[p.projectId] ?? 0 : tabItems.filter(i => i.projectId === p.projectId).length,
+                  }))}
+                />
+              )}
+            </>}
+            hasActiveFilters={hasActiveFilters}
+            onReset={resetFilters}
+            actions={columns.toggle}
+          />
+        }
+      >
 
         {!readOnly && !complaints && <BulkActionBar
           entityType="issues"
@@ -609,7 +614,7 @@ export function UnifiedIssuesView({
             {pagination}
           </>}
         />
-      </div>
+      </WorkbenchDataCard>
 
       {rules && showRule && !readOnly && <ComplaintRuleDrawer onClose={() => setRules(false)} />}
       {complaint && <ComplaintDrawer key={complaint} id={complaint} projectId={projectId} projects={availableProjects}

@@ -1,21 +1,18 @@
 import { headings } from '../../shared/adminConfig';
-import { useLedger, columnWidth } from '../admin-config/runtime';
+import { useLedger } from '../admin-config/runtime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
   StatusPill,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  WorkbenchDataCard,
+  WorkbenchDataTable,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPageHeader,
   WorkbenchTabs,
 } from '@soundworkbench/workbench-kit/patterns';
+import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowUpRight } from 'lucide-react';
 import {
   IPD_SIX_CHINESE_STAGES,
@@ -66,6 +63,169 @@ const REVIEW_APPROVAL_LABELS: Record<IpdReviewApprovalStatus, { label: string; t
   expired: { label: '已过期', tone: 'warn' },
   cancelled: { label: '已撤销', tone: 'quiet' },
 };
+
+type ReviewFlowItem = IpdReviewFlowsListResponse['items'][number];
+
+interface ReviewFlowRow {
+  item: ReviewFlowItem;
+  projectDisplay: string;
+  onOpenProjectReview?: (projectId: string, nodeKey?: string) => void;
+}
+
+interface ReviewCriteriaRow {
+  id: string;
+  stage: IpdSixChineseStage;
+  kind: 'criterion' | 'deliverable';
+  title: string;
+  detail: string;
+  strict: boolean;
+  strictLabel: string;
+  mode: string;
+}
+
+const reviewFlowColumns: ColumnDef<ReviewFlowRow>[] = [
+  {
+    id: 'project',
+    header: headings.reviews.project,
+    cell: ({ row: { original: { item, projectDisplay } } }) => (
+      <span
+        className="rd-col-nowrap"
+        style={{ fontWeight: 500 }}
+        title={projectDisplay}
+        data-review-flow-row={`${item.projectId}:${item.nodeKey}`}
+      >
+        {projectDisplay}
+      </span>
+    ),
+  },
+  {
+    id: 'productLine',
+    header: headings.reviews.productLine,
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">{item.projectLine || '—'}</span>
+    ),
+  },
+  {
+    id: 'stage',
+    header: headings.reviews.stage,
+    cell: ({ row: { original: { item } } }) => (
+      <StatusPill tone="info">{item.stage}</StatusPill>
+    ),
+  },
+  {
+    id: 'node',
+    header: headings.reviews.node,
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">{item.nodeName}</span>
+    ),
+  },
+  {
+    id: 'nodeStatus',
+    header: headings.reviews.nodeStatus,
+    cell: ({ row: { original: { item } } }) => (
+      <StatusPill tone={REVIEW_GATE_STATUS_TONE[item.status]}>{REVIEW_GATE_STATUS_LABELS[item.status]}</StatusPill>
+    ),
+  },
+  {
+    id: 'progress',
+    header: headings.reviews.progress,
+    cell: ({ row: { original: { item } } }) => {
+      const pct = item.deliverables.completenessPct;
+      return (
+        <div className="rd-mini-bar-wrap">
+          <div className="rd-mini-bar">
+            <div
+              className="rd-mini-bar-fill"
+              data-tone={pct >= 100 ? 'ok' : pct >= 60 ? 'warn' : 'danger'}
+              style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+            />
+          </div>
+          <span>{item.deliverables.passed}/{item.deliverables.total} ({pct}%)</span>
+        </div>
+      );
+    },
+  },
+  {
+    id: 'veto',
+    header: headings.reviews.veto,
+    cell: ({ row: { original: { item } } }) => {
+      const veto = REVIEW_VETO_LABELS[item.prereview.vetoStatus];
+      return <StatusPill tone={veto.tone}>{veto.label}</StatusPill>;
+    },
+  },
+  {
+    id: 'status',
+    header: headings.reviews.status,
+    cell: ({ row: { original: { item } } }) => {
+      const approval = REVIEW_APPROVAL_LABELS[item.approval.status];
+      return <StatusPill tone={approval.tone}>{approval.label}</StatusPill>;
+    },
+  },
+  {
+    id: 'actions',
+    header: headings.reviews.actions,
+    cell: ({ row: { original: { item, onOpenProjectReview } } }) => (
+      <Button
+        size="sm"
+        variant="outline"
+        data-open-review-detail={`${item.projectId}:${item.nodeKey}`}
+        onClick={() => onOpenProjectReview?.(item.projectId, item.nodeKey)}
+      >
+        直达评审
+        <ArrowUpRight size={13} aria-hidden />
+      </Button>
+    ),
+  },
+];
+
+const reviewCriteriaColumns: ColumnDef<ReviewCriteriaRow>[] = [
+  {
+    id: 'stage',
+    header: '阶段',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-col-nowrap" data-review-criterion-row={row.id}>
+        <StatusPill tone="info">{row.stage}</StatusPill>
+      </span>
+    ),
+  },
+  {
+    id: 'kind',
+    header: '类别',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-col-nowrap">{row.kind === 'criterion' ? '评审要素' : '标准交付物'}</span>
+    ),
+  },
+  {
+    id: 'title',
+    header: '标准名称',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-cell-clamp-2" title={row.title} style={{ fontWeight: 500 }}>{row.title}</span>
+    ),
+  },
+  {
+    id: 'detail',
+    header: '说明',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-cell-clamp-2" title={row.detail}>{row.detail}</span>
+    ),
+  },
+  {
+    id: 'strict',
+    header: '准出约束',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-col-nowrap">
+        <StatusPill tone={row.strict ? 'danger' : 'quiet'}>{row.strictLabel}</StatusPill>
+      </span>
+    ),
+  },
+  {
+    id: 'mode',
+    header: '核验方式',
+    cell: ({ row: { original: row } }) => (
+      <span className="rd-col-nowrap">{row.mode}</span>
+    ),
+  },
+];
 
 export interface ReviewsViewProps {
   projectOptions?: IpdProjectOption[];
@@ -270,6 +430,14 @@ export function ReviewsView({
     setCriteriaGateFilter([]);
   };
 
+  const flowTableData = useMemo<ReviewFlowRow[]>(() => pagedFlows.map((item) => ({
+    item,
+    projectDisplay: formatProjectDisplayName(item.projectId, item.projectName),
+    onOpenProjectReview,
+  })), [pagedFlows, onOpenProjectReview]);
+
+  const orderedFlowColumns = ledger.order(reviewFlowColumns, true);
+
   return (
     <section className="rd-ipd-page" data-ipd-view="reviews">
       <WorkbenchPageHeader title="阶段评审" />
@@ -289,202 +457,134 @@ export function ReviewsView({
       {errorMsg && <Alert variant="destructive" onRetry={tab === 'flows' ? loadFlows : loadCriteria}>{errorMsg}</Alert>}
 
       {tab === 'flows' ? (
-        <div className="rd-ledger-card">
-          <WorkbenchDataTableToolbar
-            search={{
-              'aria-label': '搜索评审流程',
-              placeholder: '搜索项目、阶段或评审节点…',
-              value: query,
-              onChange: (e) => setQuery(e.target.value),
-            }}
-            actions={ledger.toggle}
-            filters={ledger.filters &&
-              <>
-                <WorkbenchFacetedFilter
-                  title="阶段"
-                  value={stageFilter}
-                  onChange={setStageFilter}
-                  options={IPD_SIX_CHINESE_STAGES.map((stage) => ({
-                    value: stage,
-                    label: stage,
-                    count: allFlows.filter((f) => f.stage === stage).length,
-                  }))}
-                />
-                <WorkbenchFacetedFilter
-                  title="状态"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  options={(Object.keys(REVIEW_GATE_STATUS_LABELS) as IpdReviewGateStatus[]).map((status) => ({
-                    value: status,
-                    label: REVIEW_GATE_STATUS_LABELS[status],
-                    count: allFlows.filter((f) => f.status === status).length,
-                  }))}
-                />
-                {flowProjectOptions.length > 0 && (
+        <WorkbenchDataCard
+          toolbar={
+            <WorkbenchDataTableToolbar
+              search={{
+                'aria-label': '搜索评审流程',
+                placeholder: '搜索项目、阶段或评审节点…',
+                value: query,
+                onChange: (e) => setQuery(e.target.value),
+              }}
+              actions={ledger.toggle}
+              filters={ledger.filters &&
+                <>
                   <WorkbenchFacetedFilter
-                    title="项目"
-                    value={projectFilter}
-                    onChange={setProjectFilter}
-                    options={flowProjectOptions}
+                    title="阶段"
+                    value={stageFilter}
+                    onChange={setStageFilter}
+                    options={IPD_SIX_CHINESE_STAGES.map((stage) => ({
+                      value: stage,
+                      label: stage,
+                      count: allFlows.filter((f) => f.stage === stage).length,
+                    }))}
                   />
-                )}
-              </>
-            }
-            hasActiveFilters={hasFlowFilters}
-            onReset={resetFlowFilters}
-          />
-
-          <div className="rd-ledger-table-wrap">
-            <Table className="rd-ledger-table" aria-label="跨项目评审流程表">
-              <TableHeader>
-                <TableRow>
-                  {ledger.columns.map(c => <TableHead key={c.key} style={{ minWidth: columnWidth(c.width) }}>
-                    {headings.reviews[c.key]}
-                  </TableHead>)}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading && !flows ? (
-                  <TableRow><TableCell colSpan={ledger.columns.length} className="rd-empty-cell">正在加载跨项目评审流程…</TableCell></TableRow>
-                ) : pagedFlows.length === 0 ? (
-                  <TableRow><TableCell colSpan={ledger.columns.length} className="rd-empty-cell">当前筛选条件下暂无评审流程记录</TableCell></TableRow>
-                ) : (
-                  pagedFlows.map((item) => {
-                    const veto = REVIEW_VETO_LABELS[item.prereview.vetoStatus];
-                    const approval = REVIEW_APPROVAL_LABELS[item.approval.status];
-                    const pct = item.deliverables.completenessPct;
-                    const projectDisplay = formatProjectDisplayName(item.projectId, item.projectName);
-                    const cells: Record<string, React.ReactNode> = {
-                      project: <span className="rd-col-nowrap" style={{ fontWeight: 500 }} title={projectDisplay}>{projectDisplay}</span>,
-                      productLine: <span className="rd-col-nowrap">{item.projectLine || '—'}</span>,
-                      stage: <StatusPill tone="info">{item.stage}</StatusPill>,
-                      node: <span className="rd-col-nowrap">{item.nodeName}</span>,
-                      nodeStatus: <StatusPill tone={REVIEW_GATE_STATUS_TONE[item.status]}>{REVIEW_GATE_STATUS_LABELS[item.status]}</StatusPill>,
-                      progress: (
-                        <div className="rd-mini-bar-wrap">
-                          <div className="rd-mini-bar">
-                            <div
-                              className="rd-mini-bar-fill"
-                              data-tone={pct >= 100 ? 'ok' : pct >= 60 ? 'warn' : 'danger'}
-                              style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-                            />
-                          </div>
-                          <span>{item.deliverables.passed}/{item.deliverables.total} ({pct}%)</span>
-                        </div>
-                      ),
-                      veto: <StatusPill tone={veto.tone}>{veto.label}</StatusPill>,
-                      status: <StatusPill tone={approval.tone}>{approval.label}</StatusPill>,
-                      actions: (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          data-open-review-detail={`${item.projectId}:${item.nodeKey}`}
-                          onClick={() => onOpenProjectReview?.(item.projectId, item.nodeKey)}
-                        >
-                          直达评审
-                          <ArrowUpRight size={13} aria-hidden />
-                        </Button>
-                      ),
-                    };
-                    return (
-                      <TableRow key={`${item.projectId}:${item.nodeKey}`} data-review-flow-row={`${item.projectId}:${item.nodeKey}`}>
-                        {ledger.columns.map(c => <TableCell key={c.key}>{cells[c.key]}</TableCell>)}
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+                  <WorkbenchFacetedFilter
+                    title="状态"
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    options={(Object.keys(REVIEW_GATE_STATUS_LABELS) as IpdReviewGateStatus[]).map((status) => ({
+                      value: status,
+                      label: REVIEW_GATE_STATUS_LABELS[status],
+                      count: allFlows.filter((f) => f.status === status).length,
+                    }))}
+                  />
+                  {flowProjectOptions.length > 0 && (
+                    <WorkbenchFacetedFilter
+                      title="项目"
+                      value={projectFilter}
+                      onChange={setProjectFilter}
+                      options={flowProjectOptions}
+                    />
+                  )}
+                </>
+              }
+              hasActiveFilters={hasFlowFilters}
+              onReset={resetFlowFilters}
+            />
+          }
+        >
+          <div data-ipd-ops-table="review-flows">
+            <WorkbenchDataTable<ReviewFlowRow>
+              label="跨项目评审流程表"
+              data={flowTableData}
+              columns={orderedFlowColumns}
+              rowKey={(row) => `${row.item.projectId}:${row.item.nodeKey}`}
+              loading={loading && !flows}
+              pagination={null}
+              empty="当前筛选条件下暂无评审流程记录"
+            />
           </div>
 
           <LedgerFooter
             summary={`共 ${filteredFlows.length} 条评审流程`}
             pagination={flowsPagination}
           />
-        </div>
+        </WorkbenchDataCard>
       ) : (
-        <div className="rd-ledger-card">
-          <WorkbenchDataTableToolbar
-            search={{
-              'aria-label': '搜索评审要素',
-              placeholder: '搜索标准交付物或评审要素…',
-              value: criteriaQuery,
-              onChange: (e) => setCriteriaQuery(e.target.value),
-            }}
-            filters={
-              <>
-                <WorkbenchFacetedFilter
-                  title="阶段"
-                  value={criteriaStageFilter}
-                  onChange={setCriteriaStageFilter}
-                  options={IPD_SIX_CHINESE_STAGES.map((stage) => ({
-                    value: stage,
-                    label: stage,
-                    count: criteriaRows.filter((r) => r.stage === stage).length,
-                  }))}
-                />
-                <WorkbenchFacetedFilter
-                  title="类别"
-                  value={criteriaKindFilter}
-                  onChange={setCriteriaKindFilter}
-                  options={[
-                    { value: 'criterion', label: '评审要素', count: criteriaRows.filter((r) => r.kind === 'criterion').length },
-                    { value: 'deliverable', label: '标准交付物', count: criteriaRows.filter((r) => r.kind === 'deliverable').length },
-                  ]}
-                />
-                <WorkbenchFacetedFilter
-                  title="约束"
-                  value={criteriaGateFilter}
-                  onChange={setCriteriaGateFilter}
-                  options={[
-                    { value: 'strict', label: '一票否决 / 必交', count: criteriaRows.filter((r) => r.strict).length },
-                    { value: 'normal', label: '常规项', count: criteriaRows.filter((r) => !r.strict).length },
-                  ]}
-                />
-              </>
-            }
-            hasActiveFilters={hasCriteriaFilters}
-            onReset={resetCriteriaFilters}
-          />
-
-          <div className="rd-ledger-table-wrap">
-            <Table className="rd-ledger-table" aria-label="6阶段评审要素标准表">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>阶段</TableHead>
-                  <TableHead>类别</TableHead>
-                  <TableHead>标准名称</TableHead>
-                  <TableHead>说明</TableHead>
-                  <TableHead>准出约束</TableHead>
-                  <TableHead>核验方式</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading && !criteria ? (
-                  <TableRow><TableCell colSpan={6} className="rd-empty-cell">正在加载 6 阶段评审要素标准…</TableCell></TableRow>
-                ) : pagedCriteria.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="rd-empty-cell">当前筛选条件下暂无标准要素记录</TableCell></TableRow>
-                ) : (
-                  pagedCriteria.map((row) => (
-                    <TableRow key={row.id} data-review-criterion-row={row.id}>
-                      <TableCell className="rd-col-nowrap"><StatusPill tone="info">{row.stage}</StatusPill></TableCell>
-                      <TableCell className="rd-col-nowrap">{row.kind === 'criterion' ? '评审要素' : '标准交付物'}</TableCell>
-                      <TableCell><span className="rd-cell-clamp-2" title={row.title} style={{ fontWeight: 500 }}>{row.title}</span></TableCell>
-                      <TableCell><span className="rd-cell-clamp-2" title={row.detail}>{row.detail}</span></TableCell>
-                      <TableCell className="rd-col-nowrap"><StatusPill tone={row.strict ? 'danger' : 'quiet'}>{row.strictLabel}</StatusPill></TableCell>
-                      <TableCell className="rd-col-nowrap">{row.mode}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+        <WorkbenchDataCard
+          toolbar={
+            <WorkbenchDataTableToolbar
+              search={{
+                'aria-label': '搜索评审要素',
+                placeholder: '搜索标准交付物或评审要素…',
+                value: criteriaQuery,
+                onChange: (e) => setCriteriaQuery(e.target.value),
+              }}
+              filters={
+                <>
+                  <WorkbenchFacetedFilter
+                    title="阶段"
+                    value={criteriaStageFilter}
+                    onChange={setCriteriaStageFilter}
+                    options={IPD_SIX_CHINESE_STAGES.map((stage) => ({
+                      value: stage,
+                      label: stage,
+                      count: criteriaRows.filter((r) => r.stage === stage).length,
+                    }))}
+                  />
+                  <WorkbenchFacetedFilter
+                    title="类别"
+                    value={criteriaKindFilter}
+                    onChange={setCriteriaKindFilter}
+                    options={[
+                      { value: 'criterion', label: '评审要素', count: criteriaRows.filter((r) => r.kind === 'criterion').length },
+                      { value: 'deliverable', label: '标准交付物', count: criteriaRows.filter((r) => r.kind === 'deliverable').length },
+                    ]}
+                  />
+                  <WorkbenchFacetedFilter
+                    title="约束"
+                    value={criteriaGateFilter}
+                    onChange={setCriteriaGateFilter}
+                    options={[
+                      { value: 'strict', label: '一票否决 / 必交', count: criteriaRows.filter((r) => r.strict).length },
+                      { value: 'normal', label: '常规项', count: criteriaRows.filter((r) => !r.strict).length },
+                    ]}
+                  />
+                </>
+              }
+              hasActiveFilters={hasCriteriaFilters}
+              onReset={resetCriteriaFilters}
+            />
+          }
+        >
+          <div data-ipd-ops-table="review-criteria">
+            <WorkbenchDataTable<ReviewCriteriaRow>
+              label="6阶段评审要素标准表"
+              data={pagedCriteria}
+              columns={reviewCriteriaColumns}
+              rowKey={(row) => row.id}
+              loading={loading && !criteria}
+              pagination={null}
+              empty="当前筛选条件下暂无标准要素记录"
+            />
           </div>
 
           <LedgerFooter
             summary={`共 ${filteredCriteria.length} 条评审要素与标准交付物`}
             pagination={criteriaPagination}
           />
-        </div>
+        </WorkbenchDataCard>
       )}
     </section>
   );

@@ -1,4 +1,4 @@
-import { WorkbenchDataTableToolbar } from '@soundworkbench/workbench-kit/patterns';
+import { WorkbenchDataCard, WorkbenchDataTableToolbar } from '@soundworkbench/workbench-kit/patterns';
 import { SingleFacet } from '../ui/tableFilters';
 import { TabList } from '../ui/TabList';
 import React, { useMemo, useState } from 'react';
@@ -115,7 +115,7 @@ export function PlmEcnBoard({
         </TabList>
       </div>
 
-      <section className="cs-sheet-panel cs-enter" data-plm-panel="ecn">
+      <WorkbenchDataCard className="cs-enter" data-plm-panel="ecn">
         {subTab === 'impact' ? (
           <div style={{ padding: '12px 16px 20px' }} data-plm-ecn-impact-mount="true">
             <EcnImpactPanel />
@@ -266,7 +266,7 @@ export function PlmEcnBoard({
           )}
         </>
       )}
-      </section>
+      </WorkbenchDataCard>
     </>
   );
 }

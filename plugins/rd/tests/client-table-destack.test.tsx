@@ -383,7 +383,8 @@ describe('primary ledgers destacked with zero internal codes & drawer meta (#272
         }}
       />,
     );
-    const riskTable = riskContainer.querySelector('table')!;
+    const riskTable = riskContainer.querySelector('[data-slot="data-card"] table')!;
+    expect(riskContainer.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(riskTable.textContent).toContain('主控芯片交期延长');
     expect(riskTable.textContent).toContain('未关联项目');
     expect(riskTable.textContent).not.toContain('RISK-MEEGLE-303');
@@ -425,7 +426,8 @@ describe('primary ledgers destacked with zero internal codes & drawer meta (#272
         }}
       />,
     );
-    const reqTable = reqContainer.querySelector('table')!;
+    const reqTable = reqContainer.querySelector('[data-slot="data-card"] table')!;
+    expect(reqContainer.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(reqTable.textContent).toContain('支持防爆本安认证');
     expect(reqTable.textContent).toContain('未关联项目');
     expect(reqTable.textContent).not.toContain('REQ-MEEGLE-404');

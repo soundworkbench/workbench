@@ -466,6 +466,8 @@ describe('Product Workbench navigation, governance and IPD modules', () => {
     );
 
     expect(container.querySelector('h1')?.textContent).toBe('创意需求');
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.textContent).not.toContain('保存当前筛选');
     expect(container.querySelector('.sw-status-dot, .rd-status-dot')).toBeNull();
     expect(container.querySelector('[data-ledger-footer="true"]')?.textContent).toContain('共 2 条需求');
@@ -554,6 +556,8 @@ describe('Product Workbench navigation, governance and IPD modules', () => {
     );
 
     expect(container.querySelector('h1')?.textContent).toBe('项目风险');
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(container.textContent).toContain('导入二供替代料并预留安全库存');
     expect(container.textContent).toContain('2031-05-15');
     expect(container.querySelector('.sw-status-dot, .rd-status-dot')).toBeNull();
@@ -630,6 +634,8 @@ describe('Product Workbench navigation, governance and IPD modules', () => {
     const { container } = render(<UnifiedIssuesView onFetchIssues={fetchSpy} />);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(expect.objectContaining({ excludeRisk: true })));
     expect(container.querySelector('h1')?.textContent).toBe('问题缺陷');
+    expect(container.querySelector('[data-slot="data-card"]')).toBeTruthy();
+    expect(container.querySelector('.rd-ledger-card, .rd-ledger-table-wrap, .rd-tm-card')).toBeNull();
     expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual([
       '全部', '软研缺陷', '研发问题', '客户投诉',
     ]);

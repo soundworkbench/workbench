@@ -11,6 +11,7 @@ import { errorText } from '../api/feedback';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from '@soundworkbench/workbench-kit';
 import {
   Alert,
+  WorkbenchDataCard,
   WorkbenchDataTable,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
@@ -740,30 +741,35 @@ function UserTimesheet({
             </CardBody>
           </Card>}
 
-          <div className="rd-ledger-card tabular-nums" data-ipd-ops-table="timesheets">
+          <WorkbenchDataCard
+            className="tabular-nums"
+            data-ipd-ops-table="timesheets"
+            toolbar={
+              <WorkbenchDataTableToolbar
+                search={{ 'aria-label': '搜索工时记录', placeholder: '搜索项目、任务、部门或摘要…', value: query, onChange: (e) => setQuery(e.target.value) }}
+                filters={<>
+                  <WorkbenchFacetedFilter title="工作类型" value={workTypeFilter} onChange={setWorkTypeFilter}
+                    options={IPD_TIMESHEET_WORK_TYPES.map((type) => ({ value: type, label: IPD_TIMESHEET_WORK_TYPE_LABELS[type], count: allItems.filter((item) => item.workType === type).length }))} />
+                  {!fixedProjectId && derivedProjects.length > 0 && (
+                    <WorkbenchFacetedFilter title="项目" value={projectFilter} onChange={setProjectFilter}
+                      options={derivedProjects.map((p) => ({ value: p.projectId, label: p.projectName, count: allItems.filter((item) => item.projectId === p.projectId).length }))} />
+                  )}
+                </>}
+                hasActiveFilters={hasActiveFilters}
+                onReset={resetFilters}
+              />
+            }
+          >
             {listFailed && (
               <div role="alert" className="flex items-center gap-3" style={{ padding: '10px 14px' }}>
                 工时明细加载失败
                 <Button variant="secondary" size="sm" onClick={() => setListRevision((revision) => revision + 1)}>重试明细</Button>
               </div>
             )}
-            <WorkbenchDataTableToolbar
-              search={{ 'aria-label': '搜索工时记录', placeholder: '搜索项目、任务、部门或摘要…', value: query, onChange: (e) => setQuery(e.target.value) }}
-              filters={<>
-                <WorkbenchFacetedFilter title="工作类型" value={workTypeFilter} onChange={setWorkTypeFilter}
-                  options={IPD_TIMESHEET_WORK_TYPES.map((type) => ({ value: type, label: IPD_TIMESHEET_WORK_TYPE_LABELS[type], count: allItems.filter((item) => item.workType === type).length }))} />
-                {!fixedProjectId && derivedProjects.length > 0 && (
-                  <WorkbenchFacetedFilter title="项目" value={projectFilter} onChange={setProjectFilter}
-                    options={derivedProjects.map((p) => ({ value: p.projectId, label: p.projectName, count: allItems.filter((item) => item.projectId === p.projectId).length }))} />
-                )}
-              </>}
-              hasActiveFilters={hasActiveFilters}
-              onReset={resetFilters}
-            />
             <WorkbenchDataTable<IpdTimesheetRecord> label="近期工时填报明细" rows={pagedRows} rowKey={(row) => String(row.id)}
               loading={loading && !listData} pagination={null} empty={allItems.length ? '没有匹配的工时记录' : '暂无工时填报记录'} columns={columns} />
             <LedgerFooter summary={`共 ${filteredItems.length} 条记录 · 合计 ${totalFilteredHours} h`} pagination={pagination} />
-          </div>
+          </WorkbenchDataCard>
         </div>
       )}
     </section>

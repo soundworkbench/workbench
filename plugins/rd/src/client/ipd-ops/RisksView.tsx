@@ -8,17 +8,14 @@ import {
   Button,
   Checkbox,
   StatusPill,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Textarea,
+  WorkbenchDataCard,
+  WorkbenchDataTable,
   WorkbenchDataTableToolbar,
   WorkbenchFacetedFilter,
   WorkbenchPageHeader,
 } from '@soundworkbench/workbench-kit/patterns';
+import type { ColumnDef } from '@tanstack/react-table';
 import { Lock, Plus, Trash2 } from 'lucide-react';
 import {
   IPD_RISK_LEVELS,
@@ -77,6 +74,120 @@ function stopClick(event: React.MouseEvent) {
 function projectLabelFor(projectId: string | null | undefined, map: Map<string, string>): string {
   return formatProjectDisplayName(projectId, projectId ? map.get(projectId) : undefined);
 }
+
+interface RiskRow {
+  item: IpdRiskRecord;
+  projectName: string;
+  riskTypeLabel: string;
+  checked: boolean;
+  onToggleSelect: (id: number, checked: boolean) => void;
+  onToggleSelectAll: (checked: boolean) => void;
+  onOpenEdit: (item: IpdRiskRecord) => void;
+}
+
+function RiskSelection({ item, checked, onToggleSelect }: RiskRow) {
+  return (
+    <span className="rd-col-check" onClick={stopClick}>
+      <Checkbox
+        aria-label={`选择风险 ${item.riskCode}`}
+        data-risk-select={item.id}
+        checked={checked}
+        onCheckedChange={(v) => onToggleSelect(item.id, v === true)}
+      />
+    </span>
+  );
+}
+
+const riskColumns: ColumnDef<RiskRow>[] = [
+  {
+    id: 'select',
+    header: ({ table }) => {
+      const tableRows = table.getCoreRowModel().rows;
+      const allSelected = tableRows.length > 0 && tableRows.every((r) => r.original.checked);
+      return (
+        <span className="rd-col-check" onClick={stopClick}>
+          <Checkbox
+            aria-label="全选风险"
+            disabled={tableRows.length === 0}
+            checked={allSelected}
+            onCheckedChange={(v) => tableRows[0]?.original.onToggleSelectAll(v === true)}
+          />
+        </span>
+      );
+    },
+    cell: ({ row }) => <RiskSelection {...row.original} />,
+  },
+  {
+    id: 'title',
+    header: '风险标题',
+    cell: ({ row: { original: { item, onOpenEdit } } }) => (
+      <button
+        type="button"
+        className="rd-row-link rd-cell-clamp-2"
+        data-risk-row={item.riskCode}
+        title={item.title}
+        onClick={() => onOpenEdit(item)}
+      >
+        {item.title}
+      </button>
+    ),
+  },
+  {
+    id: 'project',
+    header: '所属项目',
+    cell: ({ row: { original: { projectName } } }) => (
+      <span className="rd-col-nowrap">{projectName}</span>
+    ),
+  },
+  {
+    id: 'riskLevel',
+    header: '风险等级',
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">
+        <StatusPill tone={RISK_LEVEL_TONE[item.riskLevel]}>{IPD_RISK_LEVEL_LABELS[item.riskLevel]}</StatusPill>
+      </span>
+    ),
+  },
+  {
+    id: 'riskType',
+    header: '风险类型',
+    cell: ({ row: { original: { riskTypeLabel } } }) => (
+      <span className="rd-col-nowrap">{riskTypeLabel}</span>
+    ),
+  },
+  {
+    id: 'mitigationPlan',
+    header: '缓解措施',
+    cell: ({ row: { original: { item } } }) => (
+      <div className="rd-cell-clamp-2" style={{ maxWidth: 280 }} title={item.mitigationPlan || '—'}>
+        {item.mitigationPlan || '—'}
+      </div>
+    ),
+  },
+  {
+    id: 'ownerName',
+    header: '责任人',
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">{personName(item.ownerName) || '待分配'}</span>
+    ),
+  },
+  {
+    id: 'dueDate',
+    header: '截止日期',
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">{item.dueDate || '—'}</span>
+    ),
+  },
+  {
+    id: 'status',
+    header: '状态',
+    cell: ({ row: { original: { item } } }) => (
+      <span className="rd-col-nowrap">
+        <StatusPill tone={RISK_STATUS_TONE[item.status]}>{IPD_RISK_STATUS_LABELS[item.status]}</StatusPill>
+      </span>
+    ),
+  },
+];
 
 export interface RisksViewProps {
   projectId?: string;
@@ -195,8 +306,7 @@ export function RisksView({
     if (!projectId) setProjectFilter([]);
   };
 
-  const allSelected = rows.length > 0 && rows.every((r) => selectedIds.has(r.id));
-  const toggleSelectAll = (checked: boolean) => {
+  const toggleSelectAll = useCallback((checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       for (const row of rows) {
@@ -205,15 +315,15 @@ export function RisksView({
       }
       return next;
     });
-  };
-  const toggleSelectRow = (id: number, checked: boolean) => {
+  }, [rows]);
+  const toggleSelectRow = useCallback((id: number, checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
-  };
+  }, []);
 
   const openCreate = () => {
     setEditing(null);
@@ -327,6 +437,16 @@ export function RisksView({
     }));
   }, [allItems, projectMap, projectOptions]);
 
+  const tableData = useMemo<RiskRow[]>(() => rows.map((item) => ({
+    item,
+    projectName: projectLabelFor(item.projectId, projectMap),
+    riskTypeLabel: item.riskType ? types.label(item.riskType) : '—',
+    checked: selectedIds.has(item.id),
+    onToggleSelect: toggleSelectRow,
+    onToggleSelectAll: toggleSelectAll,
+    onOpenEdit: openEdit,
+  })), [rows, projectMap, types, selectedIds, toggleSelectRow, toggleSelectAll]);
+
   return (
     <section className="rd-ipd-page" data-ipd-view="risks">
       <WorkbenchPageHeader
@@ -341,115 +461,77 @@ export function RisksView({
 
       {errorMsg && <Alert variant="destructive" onRetry={loadList}>{errorMsg}</Alert>}
 
-      <div className="rd-ledger-card">
-        <WorkbenchDataTableToolbar
-          search={{
-            'aria-label': '搜索风险',
-            placeholder: '搜索风险编号、标题、缓解措施或责任人…',
-            value: query,
-            onChange: (e) => setQuery(e.target.value),
-          }}
-          filters={
-            <>
-              <WorkbenchFacetedFilter
-                title="风险等级"
-                value={levelFilter}
-                onChange={setLevelFilter}
-                options={IPD_RISK_LEVELS.map((value) => ({
-                  value,
-                  label: IPD_RISK_LEVEL_LABELS[value],
-                  count: allItems.filter((r) => r.riskLevel === value).length,
-                }))}
-              />
-              <WorkbenchFacetedFilter
-                title="状态"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={IPD_RISK_STATUSES.map((value) => ({
-                  value,
-                  label: IPD_RISK_STATUS_LABELS[value],
-                  count: allItems.filter((r) => r.status === value).length,
-                }))}
-              />
-              {!projectId && projectFacetOptions.length > 0 && (
+      <WorkbenchDataCard
+        toolbar={
+          <WorkbenchDataTableToolbar
+            search={{
+              'aria-label': '搜索风险',
+              placeholder: '搜索风险编号、标题、缓解措施或责任人…',
+              value: query,
+              onChange: (e) => setQuery(e.target.value),
+            }}
+            filters={
+              <>
                 <WorkbenchFacetedFilter
-                  title="项目"
-                  value={projectFilter}
-                  onChange={setProjectFilter}
-                  options={projectFacetOptions}
+                  title="风险等级"
+                  value={levelFilter}
+                  onChange={setLevelFilter}
+                  options={IPD_RISK_LEVELS.map((value) => ({
+                    value,
+                    label: IPD_RISK_LEVEL_LABELS[value],
+                    count: allItems.filter((r) => r.riskLevel === value).length,
+                  }))}
                 />
-              )}
-            </>
-          }
-          hasActiveFilters={hasActiveFilters}
-          onReset={resetFilters}
-        />
-
-        <div className="rd-ledger-table-wrap">
-          <Table className="rd-ledger-table" aria-label="风险列表">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="rd-col-check" onClick={stopClick}>
-                  <Checkbox
-                    aria-label="全选风险"
-                    disabled={!rows.length}
-                    checked={allSelected}
-                    onCheckedChange={(v) => toggleSelectAll(v === true)}
+                <WorkbenchFacetedFilter
+                  title="状态"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={IPD_RISK_STATUSES.map((value) => ({
+                    value,
+                    label: IPD_RISK_STATUS_LABELS[value],
+                    count: allItems.filter((r) => r.status === value).length,
+                  }))}
+                />
+                {!projectId && projectFacetOptions.length > 0 && (
+                  <WorkbenchFacetedFilter
+                    title="项目"
+                    value={projectFilter}
+                    onChange={setProjectFilter}
+                    options={projectFacetOptions}
                   />
-                </TableHead>
-                <TableHead>风险标题</TableHead>
-                <TableHead>所属项目</TableHead>
-                <TableHead>风险等级</TableHead>
-                <TableHead>风险类型</TableHead>
-                <TableHead>缓解措施</TableHead>
-                <TableHead>责任人</TableHead>
-                <TableHead>截止日期</TableHead>
-                <TableHead>状态</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && !data ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">正在加载风险数据…</TableCell></TableRow>
-              ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">当前筛选条件下暂无风险记录</TableCell></TableRow>
-              ) : (
-                rows.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    data-risk-row={item.riskCode}
-                    data-clickable="true"
-                    onClick={() => openEdit(item)}
-                  >
-                    <TableCell className="rd-col-check" onClick={stopClick}>
-                      <Checkbox
-                        aria-label={`选择风险 ${item.riskCode}`}
-                        data-risk-select={item.id}
-                        checked={selectedIds.has(item.id)}
-                        onCheckedChange={(v) => toggleSelectRow(item.id, v === true)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="rd-cell-clamp-2" title={item.title} style={{ fontWeight: 500 }}>{item.title}</div>
-                    </TableCell>
-                    <TableCell className="rd-col-nowrap">{projectLabelFor(item.projectId, projectMap)}</TableCell>
-                    <TableCell className="rd-col-nowrap"><StatusPill tone={RISK_LEVEL_TONE[item.riskLevel]}>{IPD_RISK_LEVEL_LABELS[item.riskLevel]}</StatusPill></TableCell>
-                    <TableCell className="rd-col-nowrap">{item.riskType ? types.label(item.riskType) : '—'}</TableCell>
-                    <TableCell style={{ maxWidth: 280 }}><div className="rd-cell-clamp-2" title={item.mitigationPlan || '—'}>{item.mitigationPlan || '—'}</div></TableCell>
-                    <TableCell className="rd-col-nowrap">{personName(item.ownerName) || '待分配'}</TableCell>
-                    <TableCell className="rd-col-nowrap">{item.dueDate || '—'}</TableCell>
-                    <TableCell className="rd-col-nowrap"><StatusPill tone={RISK_STATUS_TONE[item.status]}>{IPD_RISK_STATUS_LABELS[item.status]}</StatusPill></TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                )}
+              </>
+            }
+            hasActiveFilters={hasActiveFilters}
+            onReset={resetFilters}
+          />
+        }
+      >
+        <div
+          data-ipd-ops-table="risks"
+          onClick={(event) => {
+            const target = event.target as Element;
+            if (target.closest('button, input, [role="checkbox"], td:first-child')) return;
+            target.closest('tr')?.querySelector<HTMLButtonElement>('[data-risk-row]')?.click();
+          }}
+        >
+          <WorkbenchDataTable<RiskRow>
+            label="风险列表"
+            data={tableData}
+            columns={riskColumns}
+            rowKey={(row) => row.item.id}
+            selected={(row) => row.checked}
+            loading={loading && !data}
+            pagination={null}
+            empty="当前筛选条件下暂无风险记录"
+          />
         </div>
 
         <LedgerFooter
           summary={`共 ${filteredItems.length} 条风险${selectedIds.size > 0 ? ` · 已选 ${selectedIds.size} 条` : ''}`}
           pagination={pagination}
         />
-      </div>
+      </WorkbenchDataCard>
 
       <RightDrawer
         open={drawerOpen}

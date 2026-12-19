@@ -27,24 +27,6 @@
   flex-wrap: wrap;
 }
 
-/* Unified 1px Surface Card */
-.rd-tm-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 10px);
-  box-shadow: var(--shadow-card);
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.rd-tm-card .sw-table-toolbar-group {
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
-  margin: 0;
-}
-
 /* Batch Selection Bar */
 .rd-tm-batch-bar {
   display: flex;
@@ -268,12 +250,20 @@
 .rd-tm-tree-card {
   width: 224px;
   flex-shrink: 0;
+}
+
+.rd-tm-tree-card .sw-data-card-body {
   padding: 10px;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
 }
 
 .rd-tm-tree-card[data-collapsed="true"] {
   width: auto;
+}
+
+.rd-tm-tree-card[data-collapsed="true"] .sw-data-card-body {
   padding: 8px;
 }
 
@@ -373,8 +363,9 @@
   letter-spacing: -0.01em;
 }
 
-.rd-tm-exec-summary {
+.rd-tm-exec-summary .sw-data-card-body {
   padding: 12px 16px;
+  display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -495,8 +486,10 @@
   }
 }
 
-.rd-tm-kpi-card {
+.rd-tm-kpi-card .sw-data-card-body {
   padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
