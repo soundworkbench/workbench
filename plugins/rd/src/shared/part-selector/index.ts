@@ -49,6 +49,8 @@ export interface ExternalPart extends PartSummary, ExternalPartRef {
   stockQty: number | null;
   leadTime: string;
   datasheetUrl: string | null;
+  photoUrl?: string | null;
+  rohsStatus?: string;
 }
 
 export type SelectablePart = CompanyPart | ExternalPart;
@@ -82,7 +84,7 @@ export function operatingTemperature(part: SelectablePart): string {
   return [min, max].filter(Boolean).join(' ~ ');
 }
 
-const TEMPERATURE_RANGE = /^[+−-]?\d+(?:\.\d+)?\s*(?:°[CF]|[℃℉])?\s*(?:~|–|-|to)\s*([+−-]?\d+(?:\.\d+)?)\s*(°[CF]|[℃℉])?$/i;
+const TEMPERATURE_RANGE = /^[+−-]?\d+(?:\.\d+)?\s*(?:°[CF]|[℃℉])?\s*(?:~|–|-|to)\s*([+−-]?\d+(?:\.\d+)?)\s*(°[CF]|[℃℉])?(?:\s*\((?:T[AJC]|Tcase|Ambient|Junction)\))?$/i;
 const TEMPERATURE_VALUE = /^([+−-]?\d+(?:\.\d+)?)\s*(°[CF]|[℃℉])?$/i;
 
 function toCelsius(value: string, unit?: string): number {

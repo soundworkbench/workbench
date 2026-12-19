@@ -38,6 +38,12 @@ export const partStyles = {
     padding: '6px 11px', font: 'inherit', fontWeight: 600, cursor: 'pointer', textDecoration: 'none',
     whiteSpace: 'nowrap',
   },
+  ghostAction: {
+    display: 'inline-flex', alignItems: 'center', gap: 4, border, borderRadius: 5,
+    color: color.text, background: 'transparent', padding: '3px 8px',
+    font: 'inherit', fontSize: 12, fontWeight: 500, lineHeight: 1.4,
+    cursor: 'pointer', textDecoration: 'none', whiteSpace: 'nowrap',
+  },
   tableWrap: { width: '100%', overflowX: 'auto' },
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 },
   th: { ...tableHeader, borderBottom: border, whiteSpace: 'nowrap' },

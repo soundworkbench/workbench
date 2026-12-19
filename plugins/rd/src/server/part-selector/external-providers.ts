@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { PART_PROVIDERS, type ExternalPart, type PartProvider } from '../../shared/part-selector';
-import { catalogDescription, catalogEnum, catalogId, catalogLeadTime, catalogManufacturer, catalogPackage, externalParameters, LIFECYCLES, normalizeMpn, nonnegativeInteger, object, objects, publicDatasheetUrl, publicPrices } from './projection';
+import { catalogDescription, catalogEnum, catalogId, catalogLeadTime, catalogManufacturer, catalogPackage, catalogRohsStatus, externalParameters, LIFECYCLES, normalizeMpn, nonnegativeInteger, object, objects, publicDatasheetUrl, publicPrices } from './projection';
 import { DigiKeyV4Provider, mouserSearchEndpoint } from '../part-catalog/providers';
 import { mapProduct } from '../part-catalog/providers/mapping';
+import { officialPhoto } from '../plm-media/https';
 import { providerJson, providerResponse, providerUrl, type ProviderTransport } from './provider-transport';
 import type { Row } from './db';
 
@@ -26,6 +27,7 @@ function fields(
   raw: {
     no: unknown; mpn: unknown; manufacturer: unknown; packageCode: unknown; lifecycle: unknown;
     description: unknown; leadTime: unknown; stock: unknown; datasheet: unknown;
+    photo?: unknown; rohs?: unknown;
     params: Array<[unknown, unknown]>; prices: Parameters<typeof publicPrices>[1];
   },
 ): ExternalPart[] {
@@ -33,6 +35,8 @@ function fields(
   const mpn = normalizeMpn(raw.mpn);
   if (!externalPartNo || !mpn) return [];
   const parameters = externalParameters(raw.params);
+  const photoUrl = officialPhoto(raw.photo);
+  const rohsStatus = catalogRohsStatus(raw.rohs);
   return [{
     source: 'external', provider, externalPartNo, mpn,
     manufacturer: catalogManufacturer(raw.manufacturer),
@@ -42,6 +46,8 @@ function fields(
     leadTime: catalogLeadTime(raw.leadTime),
     stockQty: nonnegativeInteger(raw.stock),
     datasheetUrl: publicDatasheetUrl(raw.datasheet),
+    ...(photoUrl ? { photoUrl } : {}),
+    ...(rohsStatus ? { rohsStatus } : {}),
     parameters,
     publicTierPrices: publicPrices(provider, raw.prices),
   }];
@@ -60,12 +66,14 @@ function parseDigiKey(products: Row[]): ExternalPart[] {
     const alternate = params.find(p => /^supplier device package$/i.test(p.parameterText));
     return (variations.length ? variations : [product]).flatMap((variation) => fields('digikey', {
       no: variation.DigiKeyProductNumber, mpn: item.mpn, manufacturer: item.manufacturer,
-      packageCode: catalogPackage(item.package_case) || alternate?.valueText,
+      packageCode: catalogPackage(item.package_case) || catalogPackage(alternate?.valueText),
       lifecycle: item.lifecycle_status === 'Unknown' ? object(product.ProductStatus).Status : item.lifecycle_status,
       description: object(product.Description).ProductDescription,
       leadTime: nonnegativeInteger(product.ManufacturerLeadWeeks) === null ? '' : `${product.ManufacturerLeadWeeks} 周`,
       stock: variation.QuantityAvailableforPackageType ?? variation.QuantityAvailableForPackageType ?? product.QuantityAvailable,
       datasheet: item.datasheet_url,
+      photo: item.catalog_photo_url,
+      rohs: item.rohs_status,
       params: params.map((param) => [param.parameterText, param.valueText]),
       prices: objects(variation.StandardPricing).map((tier) => ({
         quantity: tier.BreakQuantity, unitPrice: tier.UnitPrice, currency: 'USD',
@@ -84,6 +92,7 @@ function parseMouser(data: Row): ExternalPart[] {
     stock: object(product.AvailabilityInStock).Quantity ?? product.AvailabilityInStock
       ?? (typeof product.Availability === 'string' ? product.Availability.match(/^([\d,]+)\s+In Stock$/i)?.[1] : null),
     leadTime: product.LeadTime, datasheet: product.DataSheetUrl,
+    photo: product.ImagePath, rohs: product.ROHSStatus ?? product.RoHSStatus,
     params: objects(product.ProductAttributes).map((param) => [param.AttributeName, param.AttributeValue]),
     prices: objects(product.PriceBreaks).map((tier) => ({
       quantity: tier.Quantity, unitPrice: tier.Price, currency: tier.Currency,
@@ -97,6 +106,7 @@ function parseLcsc(data: Row): ExternalPart[] {
     no: product.productCode, mpn: product.productModel, manufacturer: product.brandNameEn ?? product.brandName,
     packageCode: product.encapStandard, lifecycle: product.lifecycleStatus, description: product.productDescEn ?? product.productIntroEn,
     stock: product.stockNumber, leadTime: product.leadTime, datasheet: product.pdfUrl ?? product.datasheetUrl,
+    photo: product.productImageUrl ?? product.productImage, rohs: product.rohsStatus,
     params: objects(product.paramVOList).map((p) => [p.paramNameEn ?? p.paramName, p.paramValueEn ?? p.paramValue]),
     // Enterprise account price fields do not identify a public catalog tier.
     prices: [],

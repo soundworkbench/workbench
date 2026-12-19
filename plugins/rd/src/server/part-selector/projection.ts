@@ -139,12 +139,39 @@ export function catalogManufacturer(value: unknown): string {
   return catalogEnum(value, MANUFACTURERS, '');
 }
 
-export const PACKAGE_PATTERN = String.raw`^([0-9]{4}([[:space:]]*\([0-9]{4} Metric\))?|((SOT|SOD|SOIC|SOP|SSOP|TSSOP|MSOP|DFN|QFN|BGA|LGA|DIP|QFP|LQFP|TQFP|WLCSP|TO|LCC|PLCC|SC)[- ]?[0-9]{1,4}[A-Z]?)|SMD|SMT|TH|DPAK|D2PAK)$`;
-const PACKAGE = new RegExp(PACKAGE_PATTERN.replace('[[:space:]]', /\s/.source), 'i');
+const NUMBERED_PACKAGE_FAMILY = '(SOT|SOD|SOIC|SOP|SSOP|TSSOP|TFSOP|MSOP|[UVWTMLHF]{0,2}DFN|[UVWTMLHF]{0,2}QFN|[UVWTMLHF]{0,2}BGA|[UVWTMLHF]{0,2}LGA|DIP|PDIP|[UVWTMLHF]{0,2}QFP|WLCSP|LCC|PLCC)';
+const SHORT_PACKAGE_FAMILY = '(TO|SC|DO)';
+const PACKAGE_SUFFIX = String.raw`([[:space:]]*\([0-9.,xX×"' a-zA-Z-]+\))?([[:space:]]*(, )?(Exposed Pad|No Lead))?`;
+export const PACKAGE_PATTERN = String.raw`^([0-9]{4}([[:space:]]*\([0-9]{4}[[:space:]]*Metric\))?|([0-9]{1,4}-)?${NUMBERED_PACKAGE_FAMILY}([- ]?[0-9]{1,4}[A-Z]?(-[0-9]{1,3}[A-Z]?)?)?${PACKAGE_SUFFIX}|${SHORT_PACKAGE_FAMILY}[- ]?[0-9]{1,4}[A-Z]?(-[0-9]{1,3}[A-Z]?)?${PACKAGE_SUFFIX}|([0-9]{1,4}-)?(SMA|SMB|SMC|SMD|SMT|TH|DPAK|D2PAK)${PACKAGE_SUFFIX})$`;
+const PACKAGE = new RegExp(PACKAGE_PATTERN.replaceAll('[[:space:]]', /\s/.source), 'i');
 
 export function catalogPackage(value: unknown): string {
   const text = catalogText(value, 120);
   return PACKAGE.test(text) ? text : '';
+}
+
+const SPEC_PACKAGE_REGEX = /\b(?:(?:01005|0201|0402|0603|0805|1206|1210|1812|2010|2512)(?:\s*\(\d{4}\s*Metric\))?|\d{1,4}-(?:SOIC|SOP|SSOP|TSSOP|TFSOP|MSOP|[UVWTMLHF]{0,2}DFN|[UVWTMLHF]{0,2}QFN|[UVWTMLHF]{0,2}BGA|[UVWTMLHF]{0,2}LGA|DIP|PDIP|[UVWTMLHF]{0,2}QFP|WLCSP)|(?:SOT|SOD|SOIC|SOP|SSOP|TSSOP|TFSOP|MSOP|[UVWTMLHF]{0,2}DFN|[UVWTMLHF]{0,2}QFN|[UVWTMLHF]{0,2}BGA|[UVWTMLHF]{0,2}LGA|DIP|PDIP|[UVWTMLHF]{0,2}QFP|WLCSP|TO|SC|DO)[-\s]?\d{1,4}[A-Z]?(?:-\d{1,3}[A-Z]?)?|D2?PAK)\b/i;
+const SPEC_TEMP_REGEX = /[+−-]?\d+(?:\.\d+)?\s*(?:°[CF]|[℃℉])?\s*(?:~|–|-|to)\s*[+−-]?\d+(?:\.\d+)?\s*(?:°[CF]|[℃℉])(?:\s*\((?:T[AJC]|Tcase|Ambient|Junction)\))?/i;
+
+export function extractPackageFromSpec(raw: unknown): string {
+  const text = catalogText(raw, 240);
+  if (!text) return '';
+  const match = text.match(SPEC_PACKAGE_REGEX);
+  return match ? catalogPackage(match[0]) : '';
+}
+
+export function extractTemperatureFromSpec(raw: unknown): string {
+  const text = catalogText(raw, 240);
+  if (!text) return '';
+  const match = text.match(SPEC_TEMP_REGEX);
+  return match ? engineeringValue('operating_temperature', match[0]) : '';
+}
+
+export function catalogRohsStatus(raw: unknown): string {
+  const text = catalogText(raw, 80);
+  return /^(?:rohs\d?\s*(?:compliant|non[- ]?compliant|exempt)|lead\s*free|not\s*applicable|compliant|non[- ]?compliant|无铅|符合\s*rohs)/i.test(text)
+    ? text
+    : '';
 }
 
 export const PARAM_NUMBER_PATTERN = String.raw`^[±+−-]?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]+)?[[:space:]]*(pF|nF|[uµμ]F|mF|F|mΩ|kΩ|MΩ|Ω|ohm|kohm|[uµμ]H|mH|nH|H|mV|kV|V|mA|[uµμ]A|A|mW|kW|W|Hz|kHz|MHz|GHz|%|dB|dBA|°C|°F|ppm|ns|ms|s|mm|Mbit|kbit|bit)?$`;
@@ -238,9 +265,12 @@ const PARAMETER_RULES = [
 
 export function externalParameters(pairs: Array<[unknown, unknown]>): PartParameter[] {
   return PARAMETER_RULES.flatMap(([key, label, rule]) => {
-    const pair = pairs.find(([name]) => typeof name === 'string' && (name === key || rule.test(name.trim())));
-    const value = engineeringValue(key, pair?.[1]);
-    return value ? [{ key, label, value }] : [];
+    for (const [name, raw] of pairs) {
+      if (typeof name !== 'string' || (name !== key && !rule.test(name.trim()))) continue;
+      const value = engineeringValue(key, raw);
+      if (value) return [{ key, label, value }];
+    }
+    return [];
   });
 }
 

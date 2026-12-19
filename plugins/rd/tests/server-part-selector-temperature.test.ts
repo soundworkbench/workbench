@@ -1,9 +1,9 @@
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import type { Database } from '@nocobase/database';
 import { describe, expect, it } from 'vitest';
-import { searchCompanyParts } from '../src/server/part-selector/company-search';
-import { engineeringValue, externalParameters } from '../src/server/part-selector/projection';
-import { matchesCatalogFilters, parseOperatingTemperatureRange } from '../src/shared/part-selector';
+import { companyPart, searchCompanyParts } from '../src/server/part-selector/company-search';
+import { catalogPackage, engineeringValue, externalParameters } from '../src/server/part-selector/projection';
+import { matchesCatalogFilters, operatingTemperature, parseOperatingTemperatureRange } from '../src/shared/part-selector';
 
 const ranges = [
   ['-40 - +105°C', 105],
@@ -15,6 +15,8 @@ const ranges = [
   ['-40--20°C', -20],
   ['-40 – −20 °C', -20],
   ['-40 - +185°F', 85],
+  ['-40°C ~ 85°C (TA)', 85],
+  ['-40°C ~ 125°C (TJ)', 125],
 ] as const;
 
 describe('catalog operating temperature', () => {
@@ -92,4 +94,46 @@ describe('catalog operating temperature', () => {
       await pg.close();
     }
   }, 15000);
+
+  it('extracts DigiKey Package/Case, Supplier Device Package and internal spec package/temperature fallbacks', () => {
+    for (const pkg of [
+      '0603 (1608 Metric)',
+      '8-SOIC (0.154", 3.90mm Width)',
+      '48-LQFP (7x7)',
+      'SOT-23-5',
+      '32-VFQFN Exposed Pad',
+      '4-LGA (3.5x2.65)',
+      '2-SMD, No Lead',
+    ]) {
+      expect(catalogPackage(pkg)).toBe(pkg);
+    }
+    expect(catalogPackage('STM32F407VGT6')).toBe('');
+
+    const extParams = externalParameters([
+      ['Package / Case', 'Nonstandard'],
+      ['Supplier Device Package', '8-SOIC'],
+      ['Operating Temperature', '-40°C ~ 85°C (TA)'],
+    ]);
+    expect(extParams).toEqual([
+      { key: 'package_case', label: '封装', value: '8-SOIC' },
+      { key: 'operating_temperature', label: '工作温区', value: '-40°C ~ 85°C (TA)' },
+    ]);
+
+    const fromSpec = companyPart({
+      sap_code: 'SAP-SPEC-1',
+      name: '低噪声运放',
+      spec: '双通道运放 8-SOIC -40°C ~ 125°C',
+      lifecycle: '已发布',
+    });
+    expect(fromSpec.packageCode).toBe('8-SOIC');
+    expect(operatingTemperature(fromSpec)).toBe('-40°C ~ 125°C');
+
+    const fromCleansed = companyPart(
+      { sap_code: 'SAP-CLN-1', name: '数字麦克风', spec: 'MEMS 麦克风', lifecycle: '已发布' },
+      [],
+      { packageCase: '4-LGA (3.5x2.65)', operatingTemp: '-40°C ~ 85°C (TA)' },
+    );
+    expect(fromCleansed.packageCode).toBe('4-LGA (3.5x2.65)');
+    expect(operatingTemperature(fromCleansed)).toBe('-40°C ~ 85°C (TA)');
+  });
 });

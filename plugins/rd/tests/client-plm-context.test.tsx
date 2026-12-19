@@ -458,7 +458,7 @@ describe('part detail history', () => {
     expect(screen.getByRole('tab', { name: '器件选型', selected: true })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'STM32' }));
     await waitFor(() => expect(selector.search).toHaveBeenCalledWith('STM32', { source: 'external' }));
-    const link = await screen.findByRole('link', { name: '物料详情' });
+    const link = await screen.findByRole('link', { name: 'SAP-QA' });
     await chooseOption(screen.getByRole('combobox', { name: '封装' }), 'QFN-32');
     const count = selector.search.mock.calls.length;
     fireEvent.click(link);
@@ -467,7 +467,7 @@ describe('part detail history', () => {
     expect((await screen.findByRole('searchbox') as HTMLInputElement).value).toBe('STM32');
     expect(screen.getByRole('tab', { name: '器件选型', selected: true })).toBeTruthy();
     expect((screen.getByRole('combobox', { name: '封装' }) as HTMLButtonElement).dataset.value).toBe('QFN-32');
-    expect(screen.getByRole('link', { name: '物料详情' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'SAP-QA' })).toBeTruthy();
     expect(selector.search).toHaveBeenCalledTimes(count);
   });
 
@@ -483,7 +483,7 @@ describe('part detail history', () => {
   it('restores the origin on reload when the host replaces browser history state', async () => {
     window.history.replaceState(null, '', '/rd/plm#plm/parts?view=selector');
     const page = render(<RoutedPlm />);
-    fireEvent.click(await screen.findByRole('link', { name: '物料详情' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'SAP-QA' }));
     expect(await screen.findByRole('button', { name: '返回器件选型' })).toBeTruthy();
     page.unmount();
     window.history.replaceState(null, '', window.location.href);
@@ -501,7 +501,7 @@ describe('part detail history', () => {
   it('does not reuse a prior selector origin when a same-code search link reloads', async () => {
     window.history.replaceState(null, '', '/rd/plm#plm/parts?view=selector');
     const page = render(<RoutedPlm />);
-    fireEvent.click(await screen.findByRole('link', { name: '物料详情' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'SAP-QA' }));
     expect(await screen.findByRole('button', { name: '返回器件选型' })).toBeTruthy();
     page.unmount();
 

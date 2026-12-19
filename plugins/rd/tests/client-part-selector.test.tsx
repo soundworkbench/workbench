@@ -89,7 +89,9 @@ describe('dual-source panel', () => {
     expect(internal.compareDocumentPosition(external) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('39')).toBeTruthy();
     expect(screen.getByText('立创商城 · 凭据未配置')).toBeTruthy();
-    expect(screen.getByRole('link', { name: '物料详情' }).getAttribute('href')).toBe('#plm/parts/SAP-A1');
+    expect(screen.getByRole('link', { name: 'SAP-A1' }).getAttribute('href')).toBe('#plm/parts/SAP-A1');
+    expect(screen.getByRole('link', { name: COMPANY.name }).getAttribute('href')).toBe('#plm/parts/SAP-A1');
+    expect(screen.queryByRole('link', { name: '物料详情' })).toBeNull();
     const searchPanel = within(screen.getByRole('region', { name: '双源检索' }));
     expect(searchPanel.getAllByRole('button').slice(1).map((button) => button.textContent))
       .toEqual(['电容', '放大器', 'MEMS', 'STM32']);
@@ -176,6 +178,7 @@ describe('dual-source panel', () => {
     render(<DualSourceSelectorPanel api={client({ canImport: false })} />);
     expect(await screen.findByRole('checkbox', { name: '对比 EXT-10UF' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '一键引入' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '引入' })).toBeNull();
   });
 });
 
@@ -310,7 +313,7 @@ describe('part detail and external import', () => {
   it('keeps a dirty import dialog open until discard is confirmed and restores focus', async () => {
     const confirmDiscard = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<DualSourceSelectorPanel api={client()} />);
-    const trigger = await screen.findByRole('button', { name: '一键引入' });
+    const trigger = await screen.findByRole('button', { name: '引入' });
     trigger.focus();
     fireEvent.click(trigger);
     expect(await screen.findByText('公司库查重通过')).toBeTruthy();

@@ -433,6 +433,7 @@ export function PlmView({
                     aria-selected={active} data-state={active ? 'active' : 'inactive'}
                     onClick={() => {
                       ws.setActiveDrawer(null);
+                      onOpenDrawer(null, true);
                       if (mode === 'selector' && onShowParts) {
                         onShowParts('selector');
                         return;
@@ -479,6 +480,13 @@ export function PlmView({
               comparison={{ parts: comparedParts, onChange: setComparedParts }}
               targetSapCode={initialProductId}
               onOpenPart={onOpenPartDetail ? openPartDetail : undefined}
+              onSelectCompanyPart={ws.openPartSapDrawer}
+              selectedCompanySap={selectedSap}
+              onOpenDrawer={(payload, immediate) => {
+                ws.setActiveDrawer(null);
+                onOpenDrawer(payload, immediate);
+              }}
+              drawerOpen={drawerOpen}
             />
           </div>
         )}

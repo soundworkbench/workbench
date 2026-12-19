@@ -3,10 +3,10 @@ import { matchesCatalogFilters, type CompanyPart, type CompanySearchFilters, typ
 import { PARAM_TEMPLATE_SEEDS } from '../parametric-lib/catalog-seed';
 import { PartSelectorError, selectRows, type PartSelectorTransaction, type Row } from './db';
 import {
-  catalogEnum, catalogId, catalogManufacturer, catalogPackage, engineeringValue, LIFECYCLES, MANUFACTURERS,
-  nonnegativeInteger, normalizeMpn, PACKAGE_PATTERN, PARAM_NUMBER_PATTERN, PART_CATEGORIES, TECHNICAL_VALUES,
-  ENGINEERING_TEXT_CONTROLS, ENGINEERING_TEXT_FORMATTING, ENGINEERING_TEXT_MAX_LENGTH, SENSITIVE_ENGINEERING_TEXT,
-  sanitizeEngineeringText,
+  catalogEnum, catalogId, catalogManufacturer, catalogPackage, engineeringValue, extractPackageFromSpec,
+  extractTemperatureFromSpec, LIFECYCLES, MANUFACTURERS, nonnegativeInteger, normalizeMpn, PACKAGE_PATTERN,
+  PARAM_NUMBER_PATTERN, PART_CATEGORIES, TECHNICAL_VALUES, ENGINEERING_TEXT_CONTROLS,
+  ENGINEERING_TEXT_FORMATTING, ENGINEERING_TEXT_MAX_LENGTH, SENSITIVE_ENGINEERING_TEXT, sanitizeEngineeringText,
 } from './projection';
 
 const COMPANY_LIMIT = 36;
@@ -42,21 +42,43 @@ export function companyPartName(row: Row): string {
     || catalogEnum(row.category, PART_CATEGORIES, '物料');
 }
 
-export function companyPart(row: Row, parameters: PartParameter[] = []): CompanyPart {
+interface CleansedPartHint {
+  packageCase?: string;
+  operatingTemp?: string;
+}
+
+export function companyPart(row: Row, parameters: PartParameter[] = [], cleansed?: CleansedPartHint): CompanyPart {
+  const name = sanitizeEngineeringText(row.name) || companyPartName(row);
+  const description = sanitizeEngineeringText(row.spec);
+  const hasTemp = parameters.some(({ key }) => TEMPERATURE_LABELS.has(key));
+  const fallbackTemp = hasTemp
+    ? ''
+    : engineeringValue('operating_temperature', cleansed?.operatingTemp)
+      || extractTemperatureFromSpec(description)
+      || extractTemperatureFromSpec(name);
+  const mergedParameters = fallbackTemp
+    ? [...parameters, { key: 'operating_temperature', label: '工作温区', value: fallbackTemp }]
+    : parameters;
+  const packageCode = catalogPackage(row.package_spec)
+    || mergedParameters.find(({ key }) => key === 'package_case')?.value
+    || catalogPackage(cleansed?.packageCase)
+    || extractPackageFromSpec(description)
+    || extractPackageFromSpec(name)
+    || '';
   return {
     source: 'company',
     sapCode: catalogId(row.sap_code),
-    name: sanitizeEngineeringText(row.name) || companyPartName(row),
+    name,
     manufacturer: catalogManufacturer(row.mfr_brand),
     mpn: normalizeMpn(row.mpn),
-    packageCode: catalogPackage(row.package_spec) || parameters.find(({ key }) => key === 'package_case')?.value || '',
+    packageCode,
     lifecycle: catalogEnum(row.lifecycle, LIFECYCLES),
-    description: sanitizeEngineeringText(row.spec),
+    description,
     category: catalogEnum(row.eng_category, PART_CATEGORIES, '') || catalogEnum(row.category, PART_CATEGORIES),
     preferredGrade: catalogEnum(row.preferred_grade, ['优选', 'CBB', '慎用', '停产禁选'], '')
       || catalogEnum(row.reuse_grade, ['CBB 复用', '优选标准件', '专用件']),
     reuseCount: nonnegativeInteger(row.reuse_count) ?? 0,
-    parameters,
+    parameters: mergedParameters,
     publicTierPrices: [],
   };
 }
@@ -116,9 +138,44 @@ const RANKED_MATCHES = `
     reuse_count DESC, sap_code
   LIMIT ${COMPANY_LIMIT}`;
 
+async function companyCleansedSpecs(
+  db: Database, sapCodes: string[], transaction?: PartSelectorTransaction,
+): Promise<Map<string, CleansedPartHint>> {
+  const result = new Map<string, CleansedPartHint>();
+  if (!sapCodes.length) return result;
+  try {
+    const [exists] = await selectRows(db, `SELECT to_regclass('rd_plm_part_specs') AS name`, {}, transaction);
+    if (!exists?.name) return result;
+    const rows = await selectRows(db, `
+      SELECT sap_code, package_case, operating_temp
+      FROM rd_plm_part_specs
+      WHERE sap_code = ANY($sapCodes::varchar[])
+        AND superseded_at IS NULL
+        AND cleansing_status = 'approved'`, { sapCodes }, transaction);
+    for (const row of rows) {
+      const sap = catalogId(row.sap_code);
+      if (!sap) continue;
+      result.set(sap, {
+        packageCase: typeof row.package_case === 'string' ? row.package_case : undefined,
+        operatingTemp: typeof row.operating_temp === 'string' ? row.operating_temp : undefined,
+      });
+    }
+  } catch {
+    return result;
+  }
+  return result;
+}
+
 async function withParameters(db: Database, rows: Row[], transaction?: PartSelectorTransaction): Promise<CompanyPart[]> {
-  const params = await companyParameters(db, rows.map((row) => catalogId(row.sap_code)).filter(Boolean), null, transaction);
-  return rows.map((row) => companyPart(row, params.get(catalogId(row.sap_code)))).filter((part) => part.sapCode);
+  const sapCodes = rows.map((row) => catalogId(row.sap_code)).filter(Boolean);
+  const [params, cleansed] = await Promise.all([
+    companyParameters(db, sapCodes, null, transaction),
+    companyCleansedSpecs(db, sapCodes, transaction),
+  ]);
+  return rows.map((row) => {
+    const sap = catalogId(row.sap_code);
+    return companyPart(row, params.get(sap), cleansed.get(sap));
+  }).filter((part) => part.sapCode);
 }
 
 export async function searchCompanyParts(

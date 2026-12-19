@@ -1,13 +1,15 @@
 import { errorText } from '../api/feedback';
 import { Checkbox } from '@soundworkbench/workbench-kit/patterns';
+import type { PlmDrawerPayload } from '../plm/PlmDetailContent';
 import { RdSelect } from '../ui/RdSelect';
 import { numericCell, ScrollableTable } from '../ui/WorkbenchDensity';
-import React, { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   MAX_COMPARED_PARTS, matchesCatalogFilters, PART_PROVIDERS, partKey, PROVIDER_LABELS, type ExternalPart,
   type PartProviderStatus, type PartSearchOptions, type PartSearchResult, type SelectablePart,
 } from '../../shared/part-selector';
 import { ExternalPartImportModal } from './ExternalPartImportModal';
+import { ExternalPartDetailPage, ExternalPartDrawerBody, ExternalPartStandaloneDrawer } from './ExternalPartViews';
 import { formatTierPrices, operatingTemperature, PartCompareModal } from './PartCompareModal';
 import { partDetailHash, partSelectorApi, type PartSelectorApi } from './partSelectorApi';
 import { buttonStyle, partSelectorColors as c, partStyles as s } from './partSelectorStyles';
@@ -70,18 +72,30 @@ function Section({ title, count, busy, children }: { title: string; count: numbe
 function Header({ external }: { external: boolean }) {
   const columns = external
     ? ['对比', '来源', '品牌 / MPN 与关键参数', '封装 / 温区', '生命周期', '现货 / 交期', '公开目录参考价', '操作']
-    : ['对比', 'SAP 料号', '型号与关键参数', '封装 / 温区', '生命周期', '优选 / 整机引用', '操作'];
+    : ['对比', 'SAP 料号', '型号与关键参数', '封装 / 温区', '生命周期', '优选 / 整机引用'];
   return <thead><tr>{columns.map((label) => <th key={label} scope="col" style={external && (label === '现货 / 交期' || label === '公开目录参考价') ? { ...s.th, ...numericCell } : s.th}>{label}</th>)}</tr></thead>;
 }
 
 export function DualSourceSelectorPanel({
-  api = partSelectorApi, comparison, initialKeyword = '', targetSapCode, onOpenPart,
+  api = partSelectorApi,
+  comparison,
+  initialKeyword = '',
+  targetSapCode,
+  onOpenPart,
+  onSelectCompanyPart,
+  selectedCompanySap = null,
+  onOpenDrawer,
+  drawerOpen,
 }: {
   api?: PartSelectorApi;
   comparison?: PartComparison;
   initialKeyword?: string;
   targetSapCode?: string;
   onOpenPart?: (sapCode: string) => void;
+  onSelectCompanyPart?: (sapCode: string) => void;
+  selectedCompanySap?: string | null;
+  onOpenDrawer?: (content: PlmDrawerPayload | null, immediate?: boolean) => void;
+  drawerOpen?: boolean;
 }) {
   const [search, setSearch] = useState({ keyword: initialKeyword.trim(), revision: 0 });
   const [input, setInput] = useState(initialKeyword);
@@ -92,6 +106,13 @@ export function DualSourceSelectorPanel({
   const [source, setSource] = useState('');
   const [comparing, setComparing] = useState(false);
   const [importing, setImporting] = useState<ExternalPart | null>(null);
+  const [previewExternal, setPreviewExternal] = useState<ExternalPart | null>(null);
+  const [activeExternalPart, setActiveExternalPart] = useState<ExternalPart | null>(null);
+  const [previousDrawerOpen, setPreviousDrawerOpen] = useState(drawerOpen);
+  if (drawerOpen !== previousDrawerOpen) {
+    setPreviousDrawerOpen(drawerOpen);
+    if (drawerOpen === false) setPreviewExternal(null);
+  }
   const compare = usePartComparison(comparison);
 
   const filters = useMemo(() => ({
@@ -126,30 +147,147 @@ export function DualSourceSelectorPanel({
       checked={compare.selected(part)} disabled={compare.unavailable(part)} onCheckedChange={() => compare.toggle(part)} />;
   }
 
+  function openCompanyDetail(sapCode: string) {
+    return (event: MouseEvent<HTMLAnchorElement>) => {
+      event.stopPropagation();
+      if (onOpenPart && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        setPreviewExternal(null);
+        onOpenPart(sapCode);
+      }
+    };
+  }
+
+  function openExternalDetail(part: ExternalPart) {
+    setPreviewExternal(null);
+    onOpenDrawer?.(null, true);
+    setActiveExternalPart(part);
+  }
+
+  function openExternalDrawer(part: ExternalPart) {
+    const key = partKey(part);
+    if (previewExternal && partKey(previewExternal) === key && drawerOpen !== false) {
+      setPreviewExternal(null);
+      onOpenDrawer?.(null);
+      return;
+    }
+    setPreviewExternal(part);
+    if (!onOpenDrawer) return;
+    const title = [part.manufacturer, part.mpn].filter(Boolean).join(' ') || part.externalPartNo;
+    const subtitle = [PROVIDER_LABELS[part.provider], part.externalPartNo, part.packageCode].filter(Boolean).join(' · ');
+    onOpenDrawer({
+      swapKey: `ext-part:${key}`,
+      title,
+      subtitle,
+      headerAction: (
+        <button
+          type="button"
+          className="cs-sheet-ghost-action"
+          data-sheet-expand-detail="true"
+          onClick={() => openExternalDetail(part)}
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            width="14"
+            height="14"
+            aria-hidden="true"
+          >
+            <path d="M9.5 2.5h4v4M13.5 2.5L8.75 7.25M6.5 13.5h-4v-4M2.5 13.5l4.75-4.75" />
+          </svg>
+          <span>完整详情</span>
+        </button>
+      ),
+      body: <ExternalPartDrawerBody part={part} />,
+      footer: (
+        <div className="plm-detail-actions">
+          {externalResult?.canImport && (
+            <button
+              type="button"
+              className="cs-btn cs-btn--primary"
+              data-ext-drawer-import={part.externalPartNo}
+              onClick={() => setImporting(part)}
+            >
+              一键引入
+            </button>
+          )}
+          {part.datasheetUrl && (
+            <a
+              href={part.datasheetUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="cs-btn cs-btn--secondary"
+            >
+              规格书 PDF ↗
+            </a>
+          )}
+        </div>
+      ),
+    });
+  }
+
   function details(part: SelectablePart) {
     const model = [part.manufacturer, part.mpn].filter(Boolean).join(' ');
     const parameters = part.parameters.slice(0, 3).map(({ value }) => value).join(' · ');
-    if (part.source === 'company') return <>
-      <strong>{part.name || model || '—'}</strong>
-      <div style={s.muted}>{[model === part.name ? '' : model, part.description, parameters].filter(Boolean).join(' · ')}</div>
-    </>;
+    if (part.source === 'company') {
+      const label = part.name || model || '—';
+      return <>
+        <a
+          href={partDetailHash(part.sapCode)}
+          className="rd-part-link"
+          data-part-link="name"
+          style={{ fontWeight: 600, color: 'inherit' }}
+          onClick={openCompanyDetail(part.sapCode)}
+        >
+          {label}
+        </a>
+        <div style={s.muted}>{[model === part.name ? '' : model, part.description, parameters].filter(Boolean).join(' · ')}</div>
+      </>;
+    }
     return <>
-      <strong>{model || '—'}</strong>
+      <a
+        href={`#plm/parts/external/${encodeURIComponent(part.provider)}/${encodeURIComponent(part.externalPartNo)}`}
+        className="rd-part-link"
+        data-ext-part-link="mpn"
+        style={{ fontWeight: 600, color: 'inherit' }}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openExternalDetail(part);
+        }}
+      >
+        {model || part.externalPartNo}
+      </a>
       <div style={s.muted}>{parameters || part.description}</div>
     </>;
   }
 
-  function partLink(sapCode: string, label: string) {
-    return <a href={partDetailHash(sapCode)} style={buttonStyle()} onClick={onOpenPart ? (event) => {
-      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-        event.preventDefault();
-        onOpenPart(sapCode);
-      }
-    } : undefined}>{label}</a>;
+  function packageAndTemp(part: SelectablePart) {
+    const temp = operatingTemperature(part);
+    return <>
+      {part.packageCode || '—'}
+      {temp && <div style={s.muted}>{temp}</div>}
+    </>;
   }
 
+  const selectedExternalKey = previewExternal ? partKey(previewExternal) : null;
+
   return (
-    <div style={s.shell}>
+    <>
+      {activeExternalPart && (
+        <ExternalPartDetailPage
+          part={activeExternalPart}
+          canImport={Boolean(externalResult?.canImport)}
+          comparison={comparison}
+          onBack={() => setActiveExternalPart(null)}
+          onImport={(part) => setImporting(part)}
+        />
+      )}
+      <div style={s.shell} hidden={Boolean(activeExternalPart)}>
       <header style={s.pageHeader}>
         <h2 style={s.title}>器件选型</h2>
         <button type="button" style={buttonStyle(false, compare.parts.length < 2)} disabled={compare.parts.length < 2}
@@ -197,14 +335,34 @@ export function DualSourceSelectorPanel({
             {companySearch.error}{companySearch.result && '，暂显示上次结果'} <button type="button" style={buttonStyle()} onClick={companySearch.retry}>重试公司库</button>
           </div>}
           {company.length ? <ScrollableTable label="公司优选库结果" style={s.tableWrap}><table style={s.table}><Header external={false} />
-            <tbody>{company.map((part) => <tr key={part.sapCode}>
-              <td style={s.td}>{check(part)}</td><td style={{ ...s.td, ...s.mono }}>{part.sapCode}</td>
-              <td style={s.td}>{details(part)}</td>
-              <td style={s.td}>{part.packageCode || '—'}<div style={s.muted}>{operatingTemperature(part)}</div></td>
-              <td style={s.td}>{part.lifecycle || '—'}</td>
-              <td style={s.td}>{part.preferredGrade || '—'}<div style={s.muted}>{part.reuseCount} 台整机</div></td>
-              <td style={s.td}>{partLink(part.sapCode, '物料详情')}</td>
-            </tr>)}</tbody>
+            <tbody>{company.map((part) => {
+              const isSelected = selectedCompanySap === part.sapCode;
+              return <tr
+                key={part.sapCode}
+                data-selector-company-row={part.sapCode}
+                data-selected={isSelected || undefined}
+                className={onSelectCompanyPart ? 'is-click' : undefined}
+                style={onSelectCompanyPart ? { cursor: 'pointer', background: isSelected ? c.soft : undefined } : undefined}
+                onClick={onSelectCompanyPart ? () => { setPreviewExternal(null); onSelectCompanyPart(part.sapCode); } : undefined}
+              >
+                <td style={s.td} onClick={(event) => event.stopPropagation()}>{check(part)}</td>
+                <td style={{ ...s.td, ...s.mono }}>
+                  <a
+                    href={partDetailHash(part.sapCode)}
+                    className="rd-part-link"
+                    data-part-link="sap"
+                    style={{ color: 'inherit' }}
+                    onClick={openCompanyDetail(part.sapCode)}
+                  >
+                    {part.sapCode}
+                  </a>
+                </td>
+                <td style={s.td}>{details(part)}</td>
+                <td style={s.td}>{packageAndTemp(part)}</td>
+                <td style={s.td}>{part.lifecycle || '—'}</td>
+                <td style={s.td}>{part.preferredGrade || '—'}<div style={s.muted}>{part.reuseCount} 台整机</div></td>
+              </tr>;
+            })}</tbody>
           </table></ScrollableTable> : !companySearch.busy && !companySearch.error && <div style={s.empty}>公司库无匹配物料</div>}
           {(page > 1 || companySearch.result?.companyHasMore) && <div style={{ ...s.row, padding: 12 }}>
             <button type="button" style={buttonStyle()} disabled={page === 1 || companySearch.busy}
@@ -226,23 +384,44 @@ export function DualSourceSelectorPanel({
             </span>)}
           </div>}
           {external.length ? <ScrollableTable label="公开目录结果" style={s.tableWrap}><table style={s.table}><Header external />
-            <tbody>{external.map((part) => <tr key={partKey(part)}>
-              <td style={s.td}>{check(part)}</td>
-              <td style={s.td}>{PROVIDER_LABELS[part.provider]}<div style={s.muted}>{part.externalPartNo}</div></td>
-              <td style={s.td}>{details(part)}</td>
-              <td style={s.td}>{part.packageCode || '—'}<div style={s.muted}>{operatingTemperature(part)}</div></td>
-              <td style={s.td}>{part.lifecycle || '—'}</td>
-              <td style={{ ...s.td, ...numericCell }}>{part.stockQty ?? '—'}<div style={s.muted}>{part.leadTime}</div></td>
-              <td style={{ ...s.td, ...numericCell }}>{formatTierPrices(part.publicTierPrices)}</td>
-              <td style={s.td}><div style={s.row}>
-                {part.datasheetUrl && <a href={part.datasheetUrl} style={buttonStyle()} target="_blank" rel="noreferrer noopener">规格书</a>}
-                {externalResult?.canImport && <button type="button" style={buttonStyle(true)} onClick={() => setImporting(part)}>一键引入</button>}
-              </div></td>
-            </tr>)}</tbody>
+            <tbody>{external.map((part) => {
+              const key = partKey(part);
+              const isSelected = selectedExternalKey === key;
+              return <tr
+                key={key}
+                data-selector-external-row={part.externalPartNo}
+                data-selected={isSelected || undefined}
+                className="is-click"
+                style={{ cursor: 'pointer', background: isSelected ? c.soft : undefined }}
+                onClick={() => openExternalDrawer(part)}
+              >
+                <td style={s.td} onClick={(event) => event.stopPropagation()}>{check(part)}</td>
+                <td style={s.td}>{PROVIDER_LABELS[part.provider]}<div style={s.muted}>{part.externalPartNo}</div></td>
+                <td style={s.td}>{details(part)}</td>
+                <td style={s.td}>{packageAndTemp(part)}</td>
+                <td style={s.td}>{part.lifecycle || '—'}</td>
+                <td style={{ ...s.td, ...numericCell }}>{part.stockQty ?? '—'}<div style={s.muted}>{part.leadTime}</div></td>
+                <td style={{ ...s.td, ...numericCell }}>{formatTierPrices(part.publicTierPrices)}</td>
+                <td style={s.td} onClick={(event) => event.stopPropagation()}><div style={s.row}>
+                  {part.datasheetUrl && <a href={part.datasheetUrl} style={s.ghostAction} target="_blank" rel="noreferrer noopener">规格书</a>}
+                  {externalResult?.canImport && <button type="button" style={s.ghostAction} onClick={() => setImporting(part)}>引入</button>}
+                </div></td>
+              </tr>;
+            })}</tbody>
           </table></ScrollableTable> : externalResult && <div style={s.empty}>{!search.keyword ? '输入型号或参数以查询外部器件' : '当前没有可显示的外部结果'}</div>}
         </Section>}
+      </div>
+      {!onOpenDrawer && previewExternal && (
+        <ExternalPartStandaloneDrawer
+          part={previewExternal}
+          canImport={Boolean(externalResult?.canImport)}
+          onClose={() => setPreviewExternal(null)}
+          onExpandDetail={openExternalDetail}
+          onImport={(part) => setImporting(part)}
+        />
+      )}
       {comparing && <PartCompareModal parts={compare.parts} onClose={() => setComparing(false)} />}
       {importing && <ExternalPartImportModal key={partKey(importing)} part={importing} api={api} initialSapCode={targetSapCode} onClose={() => setImporting(null)} />}
-    </div>
+    </>
   );
 }
