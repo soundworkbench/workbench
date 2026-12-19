@@ -58,6 +58,7 @@ export interface VaultFilesTableProps {
   onCancelSodPrompt: () => void;
   onOpenUploadDrawer: (reviseTarget?: PlmVaultFile) => void;
   onOpenPreviewDrawer: (file: PlmVaultFile) => void;
+  onRowClick?: (file: PlmVaultFile) => void;
   onOpen3dViewer?: (file: PlmVaultFile) => void;
   onToggleHistory: (fileId: string, docMasterId: string) => void;
   onDownloadFile: (file: PlmVaultFile) => void;
@@ -100,6 +101,7 @@ export function VaultFilesTable({
   onCancelSodPrompt,
   onOpenUploadDrawer,
   onOpenPreviewDrawer,
+  onRowClick,
   onOpen3dViewer,
   onToggleHistory,
   onDownloadFile,
@@ -222,6 +224,7 @@ export function VaultFilesTable({
       <PlmServerTable<PlmVaultFile>
         name="vault-files" label="受控电子仓文件" rows={filteredFiles} rowKey={file => file.fileId}
         loading={loading} empty={loading ? '正在加载受控电子仓…' : '当前筛选条件下暂无受控文件'}
+        onSelect={file => (onRowClick ? onRowClick(file) : onOpenPreviewDrawer(file))}
         columns={([
           { key: 'fileName', header: '受控文件', cell: f => {
             const { confidentiality } = f.metadata ?? parseVaultFileNote(f.note, f.fileName);
@@ -247,7 +250,10 @@ export function VaultFilesTable({
                 className="cs-btn cs-btn--secondary plm-btn-xs"
                 aria-expanded={expandedHistoryFileId === f.fileId}
                 data-plm-vault-history-btn={f.fileId}
-                onClick={() => onToggleHistory(f.fileId, f.docMasterId)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleHistory(f.fileId, f.docMasterId);
+                }}
               >
                 {expandedHistoryFileId === f.fileId ? '收起版本' : '历史版本'}
               </button>
@@ -263,7 +269,7 @@ export function VaultFilesTable({
           ) },
           { key: 'lifecycle', header: '受控状态', cell: f => <span className="rd-col-nowrap">{renderVaultLifecycleBadge(f.lifecycle)}</span> },
           { key: 'actions', header: '操作', cell: f => (
-            <div className="plm-row-actions">
+            <div className="plm-row-actions" onClick={(e) => e.stopPropagation()}>
               {is3dViewableFileName(f.fileName) && onOpen3dViewer && (
                 <button
                   type="button"

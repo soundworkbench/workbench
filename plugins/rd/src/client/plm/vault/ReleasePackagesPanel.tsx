@@ -468,7 +468,7 @@ export function PlmReleasePkgDetailDrawer({
                 </div>
                 <button
                   type="button"
-                  className="cs-btn cs-btn--primary plm-btn-xs"
+                  className="cs-btn cs-btn--secondary plm-btn-xs"
                   disabled={!canUse || isDl}
                   data-plm-pkg-wm-download={f.fileId}
                   onClick={() => void handleDownloadWatermarkedFile(f.fileId, f.fileName)}
@@ -622,7 +622,7 @@ export function ReleasePackagesPanel({
                     {pkg.status === 'active' && pkg.fileIds.length > 0 ? (
                       <button
                         type="button"
-                        className="cs-btn cs-btn--primary plm-btn-xs"
+                        className="cs-btn cs-btn--secondary plm-btn-xs"
                         disabled={isDl}
                         data-plm-pkg-quick-wm={pkg.pkgNo}
                         onClick={(e) => {

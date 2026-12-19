@@ -19,7 +19,6 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useWorkbenchCapabilities } from '../access-control/AccessControlContext';
 import { errorText } from '../api/feedback';
@@ -636,7 +635,7 @@ export const EngTechTreeTab: React.FC<EngTechTreeTabProps> = ({
         />
 
         {loading ? (
-          <WorkbenchLoading message="正在加载研发技术树 SSOT…" />
+          <WorkbenchLoading message="正在加载研发技术树…" />
         ) : error ? (
           <WorkbenchError message={error} retryLabel="重试" onRetry={() => void loadTree(true)} />
         ) : filteredDomains.length === 0 ? (
@@ -1003,33 +1002,84 @@ export const EngTechTreeTab: React.FC<EngTechTreeTabProps> = ({
           onRequestClose={() => !drawerBusy && setDrawer(null)}
         >
           <div className="rd-eng-drawer" data-tech-tree-drawer={drawer.mode}>
-            <div className="rd-eng-card-head">
-              <div>
-                <h3 className="rd-eng-card-title">
-                  {drawer.mode === 'node'
-                    ? drawer.existing
-                      ? '编辑技术树节点'
-                      : '新增技术树节点'
-                    : drawer.mode === 'platform'
-                      ? drawer.existing
-                        ? '编辑技术平台'
-                        : '新增技术平台'
-                      : `管理技术联动关系（${drawer.tech.displayName}）`}
-                </h3>
-                <p className="rd-eng-card-sub">
-                  写入受乐观锁（CAS）与事务审计日志保护，实时同步至技术成熟度 TRL 与 CBB 平台货架。
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label="关闭抽屉"
-                disabled={drawerBusy}
-                onClick={() => setDrawer(null)}
+            <div
+              className="cs-sheet-head"
+              data-sheet-header-variant="ghost-b"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                paddingBottom: 12,
+                borderBottom: '1px solid var(--border, var(--sw-border))',
+              }}
+            >
+              <div
+                className="cs-sheet-head-top"
+                data-sheet-header-row="controls"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
               >
-                <X size={15} aria-hidden="true" />
-              </Button>
+                <div
+                  className="cs-sheet-sub"
+                  style={{ fontSize: 12, color: 'var(--muted-foreground, var(--sw-muted-text))' }}
+                >
+                  {drawer.mode === 'node'
+                    ? '技术树节点维护'
+                    : drawer.mode === 'platform'
+                      ? '技术平台维护'
+                      : '技术联动关系维护'}
+                </div>
+                <div
+                  className="cs-sheet-head-controls"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
+                >
+                  <button
+                    type="button"
+                    className="cs-sheet-close-btn"
+                    aria-label="关闭抽屉"
+                    disabled={drawerBusy}
+                    onClick={() => setDrawer(null)}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      padding: 0,
+                      border: 0,
+                      borderRadius: 6,
+                      background: 'transparent',
+                      color: 'var(--muted-foreground, var(--sw-muted-text))',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="15" height="15" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <h2
+                className="cs-sheet-title"
+                style={{ margin: 0, width: '100%', fontSize: 16, fontWeight: 600, lineHeight: 1.35 }}
+              >
+                {drawer.mode === 'node'
+                  ? drawer.existing
+                    ? '编辑技术树节点'
+                    : '新增技术树节点'
+                  : drawer.mode === 'platform'
+                    ? drawer.existing
+                      ? '编辑技术平台'
+                      : '新增技术平台'
+                    : `管理技术联动关系（${drawer.tech.displayName}）`}
+              </h2>
+              <p className="rd-eng-card-sub" style={{ margin: 0 }}>
+                写入受并发版本校验与事务审计保护，实时同步至技术成熟度与平台货架。
+              </p>
             </div>
 
             {drawerError && (

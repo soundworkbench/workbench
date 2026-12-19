@@ -252,14 +252,11 @@ export function PlmPartsMasterTable({
     { key: 'sapSyncStatus', header: 'SAP 同步状态', cell: p => <span className="rd-col-nowrap"><StatusPill tone={/失败|异常/.test(p.sapSyncStatus ?? '') ? 'danger' : 'quiet'}>{p.sapSyncStatus || '—'}</StatusPill></span> },
     { key: 'actions', header: '操作', cell: p => (
       <div className="rd-inline-actions">
-        {p.hasBom && <Button size="sm" variant="ghost" data-plm-jump-bom={p.sap}
+        {p.hasBom ? <Button size="sm" variant="ghost" data-plm-jump-bom={p.sap}
           title={`展开 ${p.sap} 的多级 EBOM`} onClick={event => {
             event.stopPropagation();
             onJumpToBom({ productId: p.sap, plant: p.plants?.[0], label: p.name });
-          }}>有 BOM ↗</Button>}
-        {onOpenPartDetail && <Button size="sm" variant="ghost" aria-label={`进入详情页 ${p.sap}`}
-          onClick={event => { event.stopPropagation(); onOpenPartDetail(p.sap); }}>详情 ↗</Button>}
-        {!p.hasBom && !onOpenPartDetail && '—'}
+          }}>有 BOM ↗</Button> : '—'}
       </div>
     ) },
   ];
@@ -296,6 +293,7 @@ export function PlmPartsMasterTable({
       </div>
 
       {canEditPartMaster && review.length > 0 && <Review parts={review} onClose={() => setReview([])}
+        onOpenPartDetail={onOpenPartDetail}
         onChanged={() => { setChecked([]); onRetry(); }} />}
       {canEditPartMaster && bulkImportOpen && <PartBulkImportModal
         open={canEditPartMaster && bulkImportOpen}

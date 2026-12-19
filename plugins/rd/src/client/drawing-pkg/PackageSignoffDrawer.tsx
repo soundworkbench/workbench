@@ -14,7 +14,6 @@ import {
   Lock,
   ShieldCheck,
   Stamp,
-  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -182,22 +181,32 @@ export function PackageSignoffDrawer({
           onDownload={downloadAllowed ? () => { void handleFileAction(preview, 'download'); } : undefined}
           siblings={detail.files.map(f => ({ id: f.file_id, name: f.file_name, size: f.size_bytes }))} />}
       <div
+        className="cs-sheet-head"
+        data-sheet-header-variant="ghost-b"
         style={{
-          padding: '16px 20px',
+          padding: '14px 20px',
           borderBottom: BORDER_SUBTLE,
           display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 12,
+          flexDirection: 'column',
+          gap: 6,
         }}
       >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div
+          className="cs-sheet-head-top"
+          data-sheet-header-row="controls"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div className="cs-sheet-sub" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
             <span
               style={{
                 fontFamily: 'var(--font-mono, ui-monospace, monospace)',
                 fontSize: 12,
-                color: 'var(--foreground)',
+                color: 'var(--muted-foreground)',
               }}
             >
               {pkg ? `${pkg.product_code} · ${pkg.package_code}` : '加载中...'}
@@ -214,6 +223,7 @@ export function PackageSignoffDrawer({
                   border: BORDER_SUBTLE,
                   fontSize: 12,
                   backgroundColor: 'var(--muted)',
+                  color: 'var(--foreground)',
                 }}
               >
                 <StatusDot color={STATUS_DOT_COLOR[pkg.status]} />
@@ -221,89 +231,101 @@ export function PackageSignoffDrawer({
               </span>
             )}
           </div>
-          <h3
-            style={{
-              margin: '6px 0 0',
-              fontSize: 16,
-              fontWeight: 600,
-              lineHeight: 1.35,
-            }}
-          >
-            {pkg ? pkg.package_name : '结构图纸发布包'}
-          </h3>
-          {pkg && (
-            <div
+          <div className="cs-sheet-head-controls" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="cs-sheet-close-btn"
+              aria-label="关闭图纸包抽屉"
+              onClick={onClose}
               style={{
-                marginTop: 8,
-                display: 'flex',
+                width: 28,
+                height: 28,
+                padding: 0,
+                border: 0,
+                borderRadius: 6,
+                background: 'transparent',
+                color: 'var(--muted-foreground)',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: 8,
-                flexWrap: 'wrap',
-                fontSize: 12,
-                color: 'var(--foreground)',
+                justifyContent: 'center',
+                cursor: 'pointer',
               }}
             >
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '2px 8px',
-                  borderRadius: 6,
-                  border: BORDER_SUBTLE,
-                }}
-              >
-                <Stamp size={12} />
-                {STAGE_STAMP_LABELS[pkg.stage_stamp]}
-              </span>
-              <span
-                data-drawer-lock-badge="true"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '2px 8px',
-                  borderRadius: 6,
-                  border: BORDER_SUBTLE,
-                }}
-              >
-                {isReleased ? (
-                  <>
-                    <ShieldCheck size={12} />
-                    已盖受控红章
-                  </>
-                ) : downloadAllowed ? (
-                  <>
-                    <CheckCircle2 size={12} />
-                    已解锁可下载
-                  </>
-                ) : (
-                  <>
-                    <Lock size={12} />
-                    会签后可下载
-                  </>
-                )}
-              </span>
-              <span>版本 {pkg.version}</span>
-              <span>负责人 {pkg.owner_name}</span>
-            </div>
-          )}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="15" height="15" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          aria-label="关闭图纸包抽屉"
-          onClick={onClose}
+        <h2
+          className="cs-sheet-title"
           style={{
-            border: BORDER_SUBTLE,
-            background: 'transparent',
-            borderRadius: 6,
-            padding: 6,
-            cursor: 'pointer',
-            color: 'var(--foreground)',
+            margin: 0,
+            width: '100%',
+            fontSize: 16,
+            fontWeight: 600,
+            lineHeight: 1.35,
           }}
         >
-          <X size={16} />
-        </button>
+          {pkg ? pkg.package_name : '结构图纸发布包'}
+        </h2>
+        {pkg && (
+          <div
+            style={{
+              marginTop: 2,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              flexWrap: 'wrap',
+              fontSize: 12,
+              color: 'var(--foreground)',
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '2px 8px',
+                borderRadius: 6,
+                border: BORDER_SUBTLE,
+              }}
+            >
+              <Stamp size={12} />
+              {STAGE_STAMP_LABELS[pkg.stage_stamp]}
+            </span>
+            <span
+              data-drawer-lock-badge="true"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '2px 8px',
+                borderRadius: 6,
+                border: BORDER_SUBTLE,
+              }}
+            >
+              {isReleased ? (
+                <>
+                  <ShieldCheck size={12} />
+                  已盖受控红章
+                </>
+              ) : downloadAllowed ? (
+                <>
+                  <CheckCircle2 size={12} />
+                  已解锁可下载
+                </>
+              ) : (
+                <>
+                  <Lock size={12} />
+                  会签后可下载
+                </>
+              )}
+            </span>
+            <span>版本 {pkg.version}</span>
+            <span>负责人 {pkg.owner_name}</span>
+          </div>
+        )}
       </div>
       {/* Body */}
       <div

@@ -45,10 +45,28 @@ export type CbbFilterKey = 'ALL' | 'struct_HALB' | 'pcba_semi_HAWA_ROH' | 'plann
 
 const CBB_FILTER_OPTIONS: Array<{ key: CbbFilterKey; label: string }> = [
   { key: 'ALL', label: '全部' },
-  { key: 'struct_HALB', label: '核心结构/声学件 (HALB)' },
-  { key: 'pcba_semi_HAWA_ROH', label: '核心 PCBA / 半成品 (HAWA/ROH)' },
+  { key: 'struct_HALB', label: '核心结构/声学件' },
+  { key: 'pcba_semi_HAWA_ROH', label: '核心 PCBA / 半成品' },
   { key: 'planning_cbb', label: '规划中心 CBB' },
 ];
+
+const CBB_PRODUCT_TYPE_LABELS: Record<string, string> = {
+  FERT: '成品',
+  HALB: '自制半成品',
+  HAWA: '外购组件',
+  ROH: '原料器件',
+};
+
+function cleanCbbCategoryLabel(label?: string): string {
+  if (!label) return '—';
+  const cleaned = label.replace(/\s*\((?:HALB|HAWA\/ROH|HAWA|ROH)\)\s*/gi, '').trim();
+  return cleaned || label;
+}
+
+function formatCbbProductType(productType?: string): string {
+  if (!productType) return '—';
+  return CBB_PRODUCT_TYPE_LABELS[productType.trim().toUpperCase()] ?? productType;
+}
 
 export interface CbbShelfViewProps {
   scrolled?: boolean;
@@ -189,7 +207,7 @@ export function CbbShelfView({
       onOpenDrawer({
         swapKey: `cbb:${item.id}`,
         title: item.name,
-        subtitle: `${item.sapCode} · ${item.categoryLabel} · ${item.dataSource}`,
+        subtitle: `${item.sapCode} · ${cleanCbbCategoryLabel(item.categoryLabel)} · ${item.dataSource}`,
         body: (
           <div className="plm-drawer-stack" data-cbb-detail={item.sapCode}>
             <div className="cs-node-row">
@@ -207,7 +225,7 @@ export function CbbShelfView({
               <div className="cs-deliv-row">
                 <span className="plm-muted">物料类型 / 分类</span>
                 <span>
-                  {item.productType} · {item.categoryLabel}
+                  {formatCbbProductType(item.productType)} · {cleanCbbCategoryLabel(item.categoryLabel)}
                 </span>
               </div>
               <div className="cs-deliv-row">
@@ -245,13 +263,13 @@ export function CbbShelfView({
             <div className="cs-node-row">
               <div className="cs-node-head">
                 <span className="cs-node-name">
-                  Where-Used 复用成品清单（前 {item.sampleParents.length} 款 / 共{' '}
+                  复用成品清单（前 {item.sampleParents.length} 款 / 共{' '}
                   {item.distinctFinishedCount} 款）
                 </span>
               </div>
               {item.sampleParents.length === 0 ? (
                 <div className="cs-node-meta">
-                  暂无直接关联的 FERT 成品 BOM 记录（可能为规划中心预置资产或尚未展开至顶层成品）。
+                  暂无直接关联的成品 BOM 记录（可能为规划中心预置资产或尚未展开至顶层成品）。
                 </div>
               ) : (
                 <div className="plm-compact-list">
@@ -387,7 +405,7 @@ export function CbbShelfView({
         <div className="rd-kpi-card">
           <span className="rd-kpi-label">跨成品复用件</span>
           <strong className="rd-kpi-val">{summary?.crossProductReusedCount ?? 0}</strong>
-          <span className="rd-kpi-sub">同时被 ≥2 款 FERT 成品引用</span>
+          <span className="rd-kpi-sub">同时被 ≥2 款成品引用</span>
         </div>
         <div className="rd-kpi-card">
           <span className="rd-kpi-label">规划中心已纳管 CBB</span>
@@ -523,7 +541,7 @@ export function CbbShelfView({
                           </small>
                         )}
                       </td>
-                      <td className="rd-col-nowrap">{item.categoryLabel}</td>
+                      <td className="rd-col-nowrap">{cleanCbbCategoryLabel(item.categoryLabel)}</td>
                       <td className="rd-col-nowrap"><span className="plm-muted">{item.dataSource}</span></td>
                       <td className="plm-qty">
                         <strong>{item.distinctFinishedCount}</strong>

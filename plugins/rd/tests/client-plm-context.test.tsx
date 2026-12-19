@@ -441,7 +441,7 @@ describe('part detail history', () => {
     const count = vi.mocked(api.fetchPlmParts).mock.calls.length;
     const content = document.querySelector<HTMLElement>('main#mainContent')!;
     content.scrollTop = 138;
-    fireEvent.click(screen.getByRole('button', { name: /进入详情页/ }));
+    fireEvent.click(screen.getByRole('button', { name: part.sap }));
     expect(await screen.findByRole('heading', { name: part.name })).toBeTruthy();
     expect(window.location.hash).toBe('#plm/parts/SAP-QA');
     fireEvent.click(screen.getByRole('button', { name: '返回物料台账' }));

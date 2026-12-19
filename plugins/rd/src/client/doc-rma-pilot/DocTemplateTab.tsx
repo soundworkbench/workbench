@@ -357,7 +357,7 @@ export function DocTemplateTab({
                           <button
                             type="button"
                             data-testid={`allocate-btn-${tpl.template_code}`}
-                            style={BTN_PRIMARY_STYLE}
+                            style={BTN_SECONDARY_STYLE}
                             disabled={busy || tpl.status !== 'active'}
                             onClick={() => void onAllocateForTemplate(tpl, validYear)}
                           >

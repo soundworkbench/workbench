@@ -62,11 +62,11 @@ export interface EngCertsViewProps {
 }
 
 const ENG_CERTS_TABS: Array<{ key: EngCertsTabKey; label: string }> = [
-  { key: 'compliance', label: '认证与二供 AVL' },
-  { key: 'quality', label: '质量与 8D' },
-  { key: 'rtm', label: '需求追踪 RTM' },
-  { key: 'ex_guard', label: '防爆禁替与替代锁' },
-  { key: 'sap_boundary', label: 'SAP 系统边界' },
+  { key: 'compliance', label: '认证二供' },
+  { key: 'quality', label: '质量 8D' },
+  { key: 'rtm', label: '需求追踪' },
+  { key: 'ex_guard', label: '防爆禁替' },
+  { key: 'sap_boundary', label: '系统边界' },
 ];
 
 export function EngCertsView({

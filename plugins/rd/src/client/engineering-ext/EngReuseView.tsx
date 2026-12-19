@@ -37,10 +37,10 @@ export interface EngReuseViewProps {
 }
 
 const ENG_REUSE_TABS: Array<{ key: EngReuseTabKey; label: string }> = [
-  { key: 'cbb_shelf', label: 'CBB 平台货架' },
+  { key: 'cbb_shelf', label: '平台货架' },
   { key: 'tech_tree', label: '技术树' },
-  { key: 'bom_reuse', label: 'BOM 复用度评分' },
-  { key: 'tech_trl', label: '技术成熟度 TRL' },
+  { key: 'bom_reuse', label: '复用评分' },
+  { key: 'tech_trl', label: '技术成熟度' },
 ];
 
 export function EngReuseView({

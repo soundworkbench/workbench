@@ -357,7 +357,7 @@ export function CertsAvlTab({
                     ) : (
                       <button
                         type="button"
-                        className="cs-btn cs-btn--primary plm-btn-xs"
+                        className="cs-btn cs-btn--secondary plm-btn-xs"
                         data-plm-avl-approve={r.reqNo}
                         disabled={readOnly || isBusy || r.testResult !== 'pass'}
                         title={

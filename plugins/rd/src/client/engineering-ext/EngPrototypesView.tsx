@@ -35,7 +35,7 @@ export interface EngPrototypesViewProps {
 
 const ENG_PROTOTYPES_TABS: Array<{ key: EngPrototypesTabKey; label: string }> = [
   { key: 'pilot', label: '试制良率' },
-  { key: 'dfmea', label: 'DFMEA 失效分析' },
+  { key: 'dfmea', label: '失效分析' },
   { key: 'lab', label: '实验室验证' },
   { key: 'rma', label: '客诉回流' },
   { key: 'docs', label: '文档领号' },

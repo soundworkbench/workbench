@@ -768,7 +768,7 @@ describe('SSOT Wave 1 Frontend: 5-Line 4-Level Product Tree, 3-Tier Images & Tec
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map((el) =>
       el.textContent?.trim(),
     );
-    expect(tabs).toEqual(['CBB 平台货架', '技术树', 'BOM 复用度评分', '技术成熟度 TRL']);
+    expect(tabs).toEqual(['平台货架', '技术树', '复用评分', '技术成熟度']);
 
     await waitFor(() => {
       expect(container.querySelector('[data-tt-metric="domains"]')?.textContent).toBe('4');

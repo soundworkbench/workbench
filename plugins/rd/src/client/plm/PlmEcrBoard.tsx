@@ -341,7 +341,9 @@ export function PlmEcrBoard({
                 <div
                   key={ecr.ecrNo}
                   role="row"
+                  className="is-click"
                   data-plm-ecr-card={ecr.ecrNo}
+                  onClick={() => onSelectEcr(ecr)}
                   style={{
                     display: 'grid',
                     gridTemplateColumns: '132px minmax(220px, 1.8fr) 118px 148px 82px 86px 96px 144px',
@@ -350,6 +352,7 @@ export function PlmEcrBoard({
                     alignItems: 'center',
                     fontSize: 13,
                     minWidth: 1020,
+                    cursor: 'pointer',
                     borderBottom: idx < pagedItems.length - 1 ? '1px solid var(--sw-border)' : 'none',
                     background: isSelected ? 'var(--sw-muted-surface)' : 'transparent',
                   }}
@@ -433,7 +436,11 @@ export function PlmEcrBoard({
                     {ecr.applyDate || ecr.createdAt.slice(0, 10)}
                   </div>
 
-                  <div role="cell" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <div
+                    role="cell"
+                    style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       type="button"
                       className="cs-btn cs-btn--secondary plm-btn-xs"

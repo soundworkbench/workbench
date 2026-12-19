@@ -7,6 +7,19 @@ import { Overlay } from '../ui/Overlay';
 import style from './media.css?raw';
 
 const labels = { digikey_v4: 'Digi-Key v4', mouser: 'Mouser', lcsc: 'LCSC', rule: '本地规则', manual: '手工' };
+const TAXONOMY_STANDARD_LABELS: Record<string, string> = {
+  digikey_v4: '电子器件标准',
+  gb_iso_mech: '机械国标 / ISO',
+  whole_machine: '整机标准',
+};
+const LIFECYCLE_LABELS: Record<string, string> = {
+  Active: '在用',
+  NRND: '慎用',
+  Obsolete: '已停产',
+  LastTimeBuy: '末次采购',
+};
+const formatTaxonomyStandard = (standard: string) => TAXONOMY_STANDARD_LABELS[standard] ?? standard;
+const formatLifecycleStatus = (status: string) => LIFECYCLE_LABELS[status] ?? status;
 type Source = keyof typeof labels;
 interface Item {
   own?: boolean; id: number; lock_version: number; cleansing_source: Source; provider_part_id: string; category_path: string;
@@ -21,23 +34,23 @@ type Result = {
 };
 function Details({ item }: { item: Item }) {
   const fields = [
-    ['分类标准',item.taxonomy_standard],['分类路径',item.category_path],['制造商',item.manufacturer],['MPN',item.mpn],
+    ['分类标准',formatTaxonomyStandard(item.taxonomy_standard)],['分类路径',item.category_path],['制造商',item.manufacturer],['MPN',item.mpn],
     ['封装',item.package_case],['安装方式',item.mounting_type],['RoHS',item.rohs_status],
-    ['生命周期',item.lifecycle_status],['工作温度',item.operating_temp],['规格',item.spec_normalized],
+    ['生命周期',formatLifecycleStatus(item.lifecycle_status)],['工作温度',item.operating_temp],['规格',item.spec_normalized],
     ...item.parameters_json.map(p => [p.parameterText,p.valueText]),
   ];
   return <>
     <strong>{labels[item.cleansing_source]} · 置信度 {Math.round(item.cleansing_confidence * 100)}%</strong>
     {item.datasheet_url && <a href={item.datasheet_url} target="_blank" rel="noopener noreferrer">PDF 规格书</a>}
     {['NRND','Obsolete','LastTimeBuy'].includes(item.lifecycle_status) &&
-      <div role="alert">生命周期预警 · {item.lifecycle_status}</div>}
+      <div role="alert">生命周期预警 · {formatLifecycleStatus(item.lifecycle_status)}</div>}
     {item.conflicts_json.map(conflict => <div key={conflict} role="alert">{conflict}</div>)}
     <Table aria-label="标准字段"><TableBody>{fields.map(([label,value],i) =>
       <TableRow key={i}><TableHead>{label}</TableHead><TableCell>{value || '—'}</TableCell></TableRow>)}</TableBody></Table>
   </>;
 }
-export function PartSpecCleansingDrawer({ parts, onClose, onChanged }: {
-  parts: PlmPart[]; onClose: () => void; onChanged: () => void;
+export function PartSpecCleansingDrawer({ parts, onClose, onChanged, onOpenPartDetail }: {
+  parts: PlmPart[]; onClose: () => void; onChanged: () => void; onOpenPartDetail?: (sap: string) => void;
 }) {
   const part = parts[0], batch = parts.length > 1;
   const [result, setResult] = useState<Result>();
@@ -101,11 +114,62 @@ export function PartSpecCleansingDrawer({ parts, onClose, onChanged }: {
       onChanged(); onClose();
     });
   }
+  const drawerSubtitle = batch ? '批量规格清洗' : `${part.sap} · 规格清洗`;
+  const drawerTitle = batch ? `批量核准规格（${parts.length} 项）` : (part.name || part.sap);
   return <Overlay drawer className="rd-part-overlay" aria-label="规格清洗" onRequestClose={onClose} canClose={() => !busy}>
     <style>{style}</style>
     <section className="rd-part-panel">
-      <header><strong>规格清洗 · {batch ? parts.length + ' 项' : part.sap}</strong>
-        <Button variant="ghost" disabled={busy} onClick={onClose}>关闭</Button></header>
+      <header
+        className="cs-sheet-head"
+        data-sheet-header-variant="ghost-b"
+        style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 12, borderBottom: '1px solid var(--border, var(--sw-border))' }}
+      >
+        <div
+          className="cs-sheet-head-top"
+          data-sheet-header-row="controls"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+        >
+          <div className="cs-sheet-sub" title={drawerSubtitle} style={{ fontSize: 12, color: 'var(--muted-foreground, var(--sw-muted-text))' }}>
+            {drawerSubtitle}
+          </div>
+          <div className="cs-sheet-head-controls" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {!batch && onOpenPartDetail && (
+              <>
+                <div className="cs-sheet-head-action">
+                  <button
+                    type="button"
+                    className="cs-sheet-ghost-action"
+                    data-sheet-expand-detail="true"
+                    disabled={busy}
+                    onClick={() => onOpenPartDetail(part.sap)}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="14" height="14" aria-hidden="true">
+                      <path d="M9.5 2.5h4v4M13.5 2.5L8.75 7.25M6.5 13.5h-4v-4M2.5 13.5l4.75-4.75" />
+                    </svg>
+                    <span>完整详情</span>
+                  </button>
+                </div>
+                <span className="cs-sheet-head-divider" data-sheet-header-divider="true" aria-hidden="true" />
+              </>
+            )}
+            <button
+              type="button"
+              className="cs-sheet-close-btn"
+              aria-label="关闭"
+              disabled={busy}
+              onClick={onClose}
+              style={{ width: 28, height: 28, padding: 0, border: 0, borderRadius: 6, background: 'transparent', color: 'var(--muted-foreground, var(--sw-muted-text))', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="15" height="15" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <h2 className="cs-sheet-title" style={{ margin: 0, width: '100%', fontSize: 16, fontWeight: 600, lineHeight: 1.35 }}>
+          {drawerTitle}
+        </h2>
+      </header>
       {batch ? <>
         <p>仅核准置信度至少 95% 且无冲突的草稿。任一项未通过时整批撤回。</p>
         <Table><TableHeader><TableRow><TableHead>料号</TableHead><TableHead>名称</TableHead><TableHead>待核准规格</TableHead><TableHead>置信度</TableHead></TableRow></TableHeader><TableBody>
@@ -126,7 +190,7 @@ export function PartSpecCleansingDrawer({ parts, onClose, onChanged }: {
           {manual ? <form onSubmit={e => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
             <div className="rd-part-fields">
               <label>标准<RdSelect name="taxonomy_standard" aria-label="标准" defaultValue="digikey_v4"
-                options={['digikey_v4','gb_iso_mech','whole_machine'].map(value => ({value,label:value}))} /></label>
+                options={['digikey_v4','gb_iso_mech','whole_machine'].map(value => ({value,label:formatTaxonomyStandard(value)}))} /></label>
               <label>分类路径<input name="category_path" required defaultValue={current?.category_path} /></label>
               <label>制造商<input name="manufacturer" defaultValue={current?.manufacturer} /></label>
               <label>MPN<input name="mpn" defaultValue={current?.mpn} /></label>
