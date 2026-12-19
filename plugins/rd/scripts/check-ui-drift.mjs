@@ -31,6 +31,16 @@ const PRIMARY_LEDGER_FILES = new Set([
 ]);
 const LEDGER_CODE_RENDER_RE = />\s*\{(?:node\.taskCode|issue\.issueCode|item\.riskCode|item\.reqCode)\}\s*</g;
 const LEDGER_SYNC_BADGE_RE = /className\s*=\s*["'][^"']*rd-ro-badge[^"']*["']/g;
+// Rule A: forbid uncompiled Tailwind layout/spacing utility classes in plugins/rd/src/client/
+const CLASSNAME_ATTR_RE = /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
+const QUOTED_LITERAL_RE = /(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g;
+const UNCOMPILED_TW_LAYOUT_TOKEN_RE = /^(?:gap|space-[xy]|p[xytrbl]?|m[xytrbl]?|grid-cols)-(?:\d+(?:\.\d+)?|\[[^\]]+\])$/;
+// Rule C: forbid rd-cell-clamp-2 on inline <small> / <span> elements (must use block-level <div>)
+const INLINE_CLAMP_RE = /<(?:span|small)\b[^>]*\brd-cell-clamp-2\b[^>]*>/g;
+// Temporary single-file exemption while parallel issue #321 cleans up VaultFilesTable.tsx
+const INLINE_CLAMP_TEMP_EXEMPT = new Set([
+  'src/client/plm/vault/VaultFilesTable.tsx',
+]);
 
 // P2 engineering subpages ratchet (exact per-file ceiling; only allowed to decrease, never increase)
 const SLASH_HEADER_RATCHET = new Map([
@@ -81,6 +91,29 @@ function stripComments(text) {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+}
+
+function findUncompiledTailwindLayoutClasses(cleanedTsx) {
+  const hits = [];
+  for (const m of cleanedTsx.matchAll(CLASSNAME_ATTR_RE)) {
+    const rawValues = [];
+    if (m[1] !== undefined) rawValues.push(m[1]);
+    else if (m[2] !== undefined) rawValues.push(m[2]);
+    else if (m[3] !== undefined) {
+      for (const q of m[3].matchAll(QUOTED_LITERAL_RE)) {
+        rawValues.push(q[1] ?? q[2] ?? q[3] ?? '');
+      }
+    }
+    for (const val of rawValues) {
+      const stripped = val.replace(/\$\{[^}]*\}/g, ' ');
+      for (const token of stripped.split(/\s+/)) {
+        if (token && UNCOMPILED_TW_LAYOUT_TOKEN_RE.test(token)) {
+          hits.push(token);
+        }
+      }
+    }
+  }
+  return hits;
 }
 
 export function checkRdTableGeometry(baseDir = rdRoot) {
@@ -134,6 +167,19 @@ export function checkRdTableGeometry(baseDir = rdRoot) {
         const syncBadges = cleaned.match(LEDGER_SYNC_BADGE_RE);
         if (syncBadges?.length) {
           violations.push(`${rel}: rd-table-geometry/no-internal-sync-code-in-ledger — found ${syncBadges.length} sync badge(s) in primary ledger table; move sync metadata to drawer`);
+        }
+      }
+
+      const twHits = findUncompiledTailwindLayoutClasses(cleaned);
+      if (twHits.length > 0) {
+        const sample = [...new Set(twHits)].slice(0, 6).join(', ');
+        violations.push(`${rel}: rd-ui-drift/no-uncompiled-tailwind-layout — found ${twHits.length} uncompiled Tailwind layout/spacing class(es) (${sample}); use inline style or scoped CSS classes`);
+      }
+
+      if (!INLINE_CLAMP_TEMP_EXEMPT.has(rel)) {
+        const inlineClamps = cleaned.match(INLINE_CLAMP_RE);
+        if (inlineClamps?.length) {
+          violations.push(`${rel}: rd-ui-drift/no-inline-cell-clamp — found ${inlineClamps.length} <small>/<span> element(s) with rd-cell-clamp-2; use block-level <div> instead`);
         }
       }
     }

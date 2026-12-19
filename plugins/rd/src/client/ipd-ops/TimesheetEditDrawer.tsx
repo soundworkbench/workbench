@@ -51,7 +51,7 @@ export function TimesheetEditDrawer({ row, projects, fixed, onSaved, onClose }: 
     }
   };
   return <RightDrawer open title="编辑工时" drawerKey="timesheet-edit" onClose={() => !busy && onClose()}>
-    <form className="grid gap-4" onSubmit={save}>
+    <form style={{ display: 'grid', gap: 16 }} onSubmit={save}>
       {error && <div role="alert">{error}</div>}
       <Input label="发生日期" disabled={!editable('entry_date')} type="date" required value={entryDate} onChange={e => setDate(e.target.value)} />
       <Select label="关联项目" value={projectId} disabled={!editable('project_id')} onValueChange={setProject}

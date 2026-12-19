@@ -472,7 +472,7 @@ export function RisksView({
               options={[...(!editing?.riskType ? [{ value: '', label: '未指定' }] : []),
                 ...types.choices([], editing?.riskType)]} />
           </label>
-          <label className="grid gap-1">
+          <label style={{ display: 'grid', gap: 4 }}>
             <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>风险标题</span>
             <input
               type="text"

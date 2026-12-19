@@ -93,7 +93,7 @@ function Columns({ name, draft, set }: { name: Ledger; draft: Layout; set: (next
         <Switch checked={filters} onCheckedChange={filters => set({ columns, filters })} />
         默认展开筛选栏
       </label>
-      <p className="my-3 text-sm text-muted-foreground">拖动或用箭头调整顺序。带锁的列始终显示。</p>
+      <p style={{ marginBlock: 12, fontSize: 14, color: 'var(--muted-foreground)' }}>拖动或用箭头调整顺序。带锁的列始终显示。</p>
       {columns.map(({ key, visible, width }, i) => {
         const core = locked[name].includes(key);
         const reorder = (from: number, to: number) => set({ filters, columns: move(columns, from, to) });
@@ -119,18 +119,18 @@ function Columns({ name, draft, set }: { name: Ledger; draft: Layout; set: (next
       })}
     </div>
     <section className={panel + ' rd-config-preview'} aria-label="台账预览">
-      <h3 className="font-medium">{ledgers[name]} · 实时预览</h3>
-      <p className="my-3 text-sm text-muted-foreground">显示 {shown.length} / {columns.length} 列，个人视图优先。</p>
-      {filters && <div className="mb-3 rounded-md border border-border px-3 py-2 text-sm text-muted-foreground">搜索与筛选</div>}
+      <h3 style={{ fontWeight: 500 }}>{ledgers[name]} · 实时预览</h3>
+      <p style={{ marginBlock: 12, fontSize: 14, color: 'var(--muted-foreground)' }}>显示 {shown.length} / {columns.length} 列，个人视图优先。</p>
+      {filters && <div style={{ marginBottom: 12, borderRadius: 6, border: '1px solid var(--border)', padding: '8px 12px', fontSize: 14, color: 'var(--muted-foreground)' }}>搜索与筛选</div>}
       <div className="rd-config-scroll">
-        <Table className="w-full text-left text-sm">
-          <TableHeader className="bg-muted"><TableRow>{shown.map(c => <TableHead key={c.key} className="p-2 font-medium"
-            style={{ minWidth: columnWidth(c.width) }}>{labels[c.key]}</TableHead>)}</TableRow></TableHeader>
-          <TableBody>{[1, 2, 3].map(n => <TableRow key={n} className="border-t border-border">{shown.map(c =>
-            <TableCell key={c.key} className="p-2">{locked[name].includes(c.key)
+        <Table style={{ width: '100%', textAlign: 'left', fontSize: 14 }}>
+          <TableHeader style={{ background: 'var(--muted)' }}><TableRow>{shown.map(c => <TableHead key={c.key}
+            style={{ padding: 8, fontWeight: 500, minWidth: columnWidth(c.width) }}>{labels[c.key]}</TableHead>)}</TableRow></TableHeader>
+          <TableBody>{[1, 2, 3].map(n => <TableRow key={n} style={{ borderTop: '1px solid var(--border)' }}>{shown.map(c =>
+            <TableCell key={c.key} style={{ padding: 8 }}>{locked[name].includes(c.key)
               ? <StatusPill tone={n === 2 ? 'ok' : 'info'}>{['status', 'category'].includes(c.key)
                 ? n === 2 ? '已完成' : '进行中' : labels[c.key].split(' / ')[0] + ' ' + n}</StatusPill>
-              : <div className="h-2 w-2/3 rounded bg-muted" />}</TableCell>)}</TableRow>)}</TableBody>
+              : <div style={{ height: 8, width: '66.6667%', borderRadius: 4, background: 'var(--muted)' }} />}</TableCell>)}</TableRow>)}</TableBody>
         </Table>
       </div>
     </section>
@@ -148,9 +148,9 @@ function DictionaryEditor({ items, counts, change }: {
     change(items.map((o, i) => i === index ? { ...o, ...value } : o));
   }
   return <div className={panel}>
-    <h3 className="font-medium">新增选项</h3>
-    <p className="my-2 text-sm text-muted-foreground">编码以小写字母开头，可含数字和下划线。保存后只能停用，历史数据保留。</p>
-    <div className={row + ' mb-4'}>
+    <h3 style={{ fontWeight: 500 }}>新增选项</h3>
+    <p style={{ marginBlock: 8, fontSize: 14, color: 'var(--muted-foreground)' }}>编码以小写字母开头，可含数字和下划线。保存后只能停用，历史数据保留。</p>
+    <div className={row} style={{ marginBottom: 16 }}>
       <Input aria-label="选项编码" value={code} maxLength={32} placeholder="选项编码" onChange={e => setCode(e.target.value)} />
       <Input aria-label="中文显示名" value={label} maxLength={32} placeholder="中文显示名" onChange={e => setLabel(e.target.value)} />
       <RdSelect aria-label="新增色标" value={tone} options={choices(tones)}
@@ -214,33 +214,33 @@ export function ConfigCenter() {
   }
   const key = tab === 'columns' ? ledger : dict as Dictionary;
   const editable = Object.hasOwn(modules, key);
-  return <div className="rd-config-center text-foreground" aria-busy={busy}>
+  return <div className="rd-config-center" style={{ color: 'var(--foreground)' }} aria-busy={busy}>
     <style data-rd-config-center-styles="">{styles}</style>
     <WorkbenchTabs label="配置中心" items={keys(tabs).map(key => ({ key, label: tabs[key] }))} value={tab}
       onChange={next => { if (!busy) { clear(); setTab(next); } }} />
-    {error && <p role="alert" className="text-destructive">{error}</p>}
+    {error && <p role="alert" style={{ color: 'var(--destructive)' }}>{error}</p>}
     {message && <p role="status">{message}</p>}
     {data && <fieldset disabled={busy}>
       {tab === 'history' ? <section className={panel}>
         <div className={row}>
-          <RdSelect aria-label="按模块筛选" className="w-44" value={filter} onValueChange={setFilter}
+          <RdSelect aria-label="按模块筛选" style={{ width: 176 }} value={filter} onValueChange={setFilter}
             options={[{ value: 'all', label: '全部模块' }, ...choices(modules)]} />
-          <span className="text-sm text-muted-foreground">回退至本次变更前的配置，并生成新快照。</span>
+          <span style={{ fontSize: 14, color: 'var(--muted-foreground)' }}>回退至本次变更前的配置，并生成新快照。</span>
         </div>
-        {!data.history.some(h => filter === 'all' || filter === h.module) && <p className="py-6">暂无变更记录</p>}
+        {!data.history.some(h => filter === 'all' || filter === h.module) && <p style={{ paddingBlock: 24 }}>暂无变更记录</p>}
         {data.history.filter(h => filter === 'all' || filter === h.module).map(h =>
-          <div key={h.module + h.version} className={row + ' mt-3 border-t border-border pt-3 text-sm'}>
+          <div key={h.module + h.version} className={row} style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12, fontSize: 14 }}>
             <strong>{modules[h.module]}</strong><span>v{h.version} · {h.operation}</span>
-            <span className="flex-1 text-muted-foreground">{new Date(h.time).toLocaleString()} · 操作账号 {h.actor}</span>
+            <span style={{ flex: 1, color: 'var(--muted-foreground)' }}>{new Date(h.time).toLocaleString()} · 操作账号 {h.actor}</span>
             <Button variant="outline" size="sm" onClick={() => save(h.module, 'rollback', h.version)}>回退至 v{h.version - 1}</Button>
           </div>)}
       </section> : <>
         <div className={row}>
-          {tab === 'columns' ? <RdSelect aria-label="选择台账" className="w-44" value={ledger}
+          {tab === 'columns' ? <RdSelect aria-label="选择台账" style={{ width: 176 }} value={ledger}
             options={choices(ledgers)} onValueChange={v => { clear(); setLedger(v as Ledger); }} />
-            : <h3 className="font-medium">{{ ...dictionaries, ...systemDictionaries }[dict]}</h3>}
+            : <h3 style={{ fontWeight: 500 }}>{{ ...dictionaries, ...systemDictionaries }[dict]}</h3>}
           {editable && <>
-            <span className="flex-1 text-sm text-muted-foreground">v{data.versions[key]}{draft && ' · 未保存'}</span>
+            <span style={{ flex: 1, fontSize: 14, color: 'var(--muted-foreground)' }}>v{data.versions[key]}{draft && ' · 未保存'}</span>
             <Button variant="outline" onClick={() => save(key, 'reset')}>恢复出厂默认</Button>
             <Button onClick={() => save(key, 'save')}>{tab === 'columns' ? '保存为全员默认' : '保存字典'}</Button>
           </>}
@@ -249,7 +249,7 @@ export function ConfigCenter() {
           : <div className="rd-config-dictionary">
             <aside className={panel}>
               {([dictionaries, systemDictionaries] as const).map((group, index) => <div key={index}>
-                <h4 className="my-2 text-sm text-muted-foreground">{index ? '系统字典 · 只读' : '业务字典'}</h4>
+                <h4 style={{ marginBlock: 8, fontSize: 14, color: 'var(--muted-foreground)' }}>{index ? '系统字典 · 只读' : '业务字典'}</h4>
                 {Object.entries(group).map(([code, label]) => <Button key={code}
                   aria-pressed={code === dict} variant={code === dict ? 'outline' : 'ghost'}
                   onClick={() => { clear(); setDict(code as typeof dict); }}>
@@ -259,10 +259,10 @@ export function ConfigCenter() {
             {editable ? <DictionaryEditor key={dict} items={draft as Option[] ?? data.settings[dict as Dictionary]}
               counts={data.counts[dict as Dictionary]} change={setDraft} />
               : <section className={panel}>
-                <p className="mb-3 text-sm text-muted-foreground">系统字典由上游维护，仅供查看。</p>
+                <p style={{ marginBottom: 12, fontSize: 14, color: 'var(--muted-foreground)' }}>系统字典由上游维护，仅供查看。</p>
                 {Object.entries(data.protectedOptions[dict as keyof typeof systemDictionaries]).map(([code, text]) =>
                   <div key={code} className={row + ' rd-config-item'}>
-                    <span className="rd-config-code text-muted-foreground">{code}</span><span>{text}</span>
+                    <span className="rd-config-code" style={{ color: 'var(--muted-foreground)' }}>{code}</span><span>{text}</span>
                   </div>)}
               </section>}
           </div>}

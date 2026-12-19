@@ -221,7 +221,6 @@ export function PlmEcrDetailContent({
                   }}
                 >
                   <div
-                    className="flex items-start justify-between gap-3"
                     style={{
                       display: 'flex',
                       alignItems: 'flex-start',
@@ -230,7 +229,6 @@ export function PlmEcrDetailContent({
                     }}
                   >
                     <div
-                      className="min-w-0 flex-1"
                       style={{
                         minWidth: 0,
                         flex: '1 1 0%',

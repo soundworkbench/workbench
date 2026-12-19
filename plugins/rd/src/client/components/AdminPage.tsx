@@ -44,8 +44,8 @@ export function AdminPage({ apiClient, tab, navigatePath, ...page }: AdminPagePr
         </section>
       ) : !hasRdGovernanceRole(roles) && !canManageAccess ? (
         <section className="rd-forbidden-card" role="alert" data-governance-forbidden="admin">
-          <h2 className="text-base font-semibold">无权限访问（403）</h2>
-          <p className="text-sm text-muted-foreground">仅管理员与治理角色可访问工作台管理。</p>
+          <h2 style={{ fontSize: 16, fontWeight: 600 }}>无权限访问（403）</h2>
+          <p style={{ fontSize: 14, color: 'var(--muted-foreground)' }}>仅管理员与治理角色可访问工作台管理。</p>
           <Button variant="outline" data-governance-return="true" onClick={() => navigatePath('/rd/biz/overview')}>
             返回产品工作台
           </Button>
@@ -54,17 +54,16 @@ export function AdminPage({ apiClient, tab, navigatePath, ...page }: AdminPagePr
         <Tabs
           value={active}
           onValueChange={key => navigatePath(`/rd/admin?tab=${key}`)}
-          className="grid min-w-0 gap-4"
           style={{ display: 'grid', gap: 16, minWidth: 0 }}
         >
-          <div className="overflow-x-auto" style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto' }}>
             <TabsList aria-label="工作台管理" data-variant="pill">
               {Object.entries(ADMIN_TABS).map(([key, label]) => (
                 <TabsTrigger key={key} value={key}>{label}</TabsTrigger>
               ))}
             </TabsList>
           </div>
-          <TabsContent key={active} value={active} className="min-w-0" style={{ minWidth: 0 }}>
+          <TabsContent key={active} value={active} style={{ minWidth: 0 }}>
             {restricted && (canManageAccess
               ? <AccessControlPanel apiClient={apiClient} section={active} />
               : <p role="status">仅权限管理员可访问。</p>)}

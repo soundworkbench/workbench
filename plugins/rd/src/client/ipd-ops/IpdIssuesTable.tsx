@@ -81,7 +81,7 @@ function complaintTableColumns(items: IpdIssueRecord[], offset: number,
     } },
     { key: 'collaborators', header: complaintColumns.collaborators, cell: issue => {
       const names = complaintPeople(issue).others.join('、') || '—';
-      return <span className="rd-cell-clamp-2" title={names}>{names}</span>;
+      return <div className="rd-cell-clamp-2" title={names}>{names}</div>;
     } },
     { key: 'reportedOn', header: complaintColumns.reportedOn, cell: issue => <span className="rd-col-nowrap">{issue.reportedOn || '—'}</span> },
     { key: 'status', header: complaintColumns.status, cell: issue => (

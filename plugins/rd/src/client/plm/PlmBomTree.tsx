@@ -620,7 +620,7 @@ export function PlmBomTree({
                                 onToggle={row.hasChildren && canToggleTreeNodes ? () => toggleNode(rowKey) : undefined}
                               />
                             </TableCell>
-                            <TableCell className="font-mono text-xs">{row.sap}</TableCell>
+                            <TableCell style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: 12 }}>{row.sap}</TableCell>
                             <TableCell>
                               <Button
                                 size="sm"
@@ -635,7 +635,7 @@ export function PlmBomTree({
                               <TableCell>
                                 {part?.category || sapType?.label || '—'}
                                 {sapType && part?.category && <span> · {sapType.label}</span>}
-                                <div className="text-xs text-muted-foreground">{part?.spec}</div>
+                                <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{part?.spec}</div>
                               </TableCell>
                             )}
                             {display.visible('qty') && <TableCell>{row.qty}</TableCell>}
@@ -651,7 +651,7 @@ export function PlmBomTree({
                             {display.visible('docs') && (
                               <TableCell data-plm-bom-docs-cell={row.sap}>
                                 {docEntry && (docEntry.hasActiveExLock || docEntry.files.length > 0 || signoff) ? (
-                                  <div className="flex flex-wrap items-center gap-1">
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
                                     {docEntry.hasActiveExLock && (
                                       <span data-plm-ex-lock="true">
                                         <StatusPill
@@ -666,7 +666,18 @@ export function PlmBomTree({
                                     {docEntry.files.length > 0 && (
                                       <button
                                         type="button"
-                                        className="inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-xs text-foreground hover:bg-accent"
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          borderRadius: 4,
+                                          border: '1px solid var(--border)',
+                                          background: 'var(--muted)',
+                                          padding: '2px 6px',
+                                          fontSize: 12,
+                                          color: 'var(--foreground)',
+                                          cursor: 'pointer',
+                                        }}
                                         data-plm-linked-docs={row.sap}
                                         title={filesTooltip || undefined}
                                         onClick={(event) => {
@@ -695,7 +706,7 @@ export function PlmBomTree({
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="text-xs text-muted-foreground">
+                                  <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
                                     {linkedDocsLoading ? '加载中…' : '—'}
                                   </span>
                                 )}
@@ -709,7 +720,7 @@ export function PlmBomTree({
                                     <StatusPill tone={row.diff === 'del' ? 'danger' : 'warn'}>
                                       {BOM_DIFF_LABELS[row.diff]}
                                     </StatusPill>
-                                    <div className="text-xs text-muted-foreground">{row.diffTxt}</div>
+                                    <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{row.diffTxt}</div>
                                   </>
                                 )}
                               </TableCell>

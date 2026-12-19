@@ -302,11 +302,11 @@ describe('JL-QA-005 V1.5 ECR Frontend Components', () => {
 
     expect(boardContainer.querySelectorAll('.cs-dot').length).toBe(0);
     const toolbar = boardContainer.querySelector('[data-plm-ecr-toolbar]') as HTMLElement;
-    expect(toolbar.className).toContain('flex');
-    expect(toolbar.className).toContain('flex-wrap');
+    expect(toolbar.style.display).toBe('flex');
+    expect(toolbar.style.flexWrap).toBe('wrap');
     const searchInput = toolbar.querySelector('input[type="search"]') as HTMLElement;
-    expect(searchInput.className).toContain('flex-1');
-    expect(searchInput.className).toContain('min-w-[220px]');
+    expect(searchInput.style.flex).toContain('1');
+    expect(searchInput.style.minWidth).toBe('220px');
     const triggers = Array.from(toolbar.querySelectorAll<HTMLElement>('[data-rd-select-trigger]'));
     expect(triggers).toHaveLength(3);
     for (const trigger of triggers) {
@@ -328,13 +328,13 @@ describe('JL-QA-005 V1.5 ECR Frontend Components', () => {
     expect(detailRoot.className).toContain('overflow-x-hidden');
     const nodeCard = detailContainer.querySelector('[data-plm-review-node="n_dqe"]') as HTMLElement;
     const nodeHeader = nodeCard.firstElementChild as HTMLElement;
-    expect(nodeHeader.className).toContain('flex');
-    expect(nodeHeader.className).toContain('items-start');
-    expect(nodeHeader.className).toContain('justify-between');
-    expect(nodeHeader.className).toContain('gap-3');
+    expect(nodeHeader.style.display).toBe('flex');
+    expect(nodeHeader.style.alignItems).toBe('flex-start');
+    expect(nodeHeader.style.justifyContent).toBe('space-between');
+    expect(nodeHeader.style.gap).toBe('12px');
     const leftBlock = nodeHeader.firstElementChild as HTMLElement;
-    expect(leftBlock.className).toContain('min-w-0');
-    expect(leftBlock.className).toContain('flex-1');
+    expect(leftBlock.style.minWidth).toBe('0');
+    expect(leftBlock.style.flex).toContain('1');
     const statusBadge = nodeHeader.lastElementChild as HTMLElement;
     expect(statusBadge.textContent).toBe('待复核');
     expect(statusBadge.className).toContain('shrink-0');

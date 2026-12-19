@@ -169,14 +169,14 @@ export function CertsAvlTab({
                 ),
                 reportSubtype: (
                   <td key="reportSubtype">
-                    <span className="rd-cell-clamp-2" title={c.reportSubtype || undefined}>{c.reportSubtype || '—'}</span>
+                    <div className="rd-cell-clamp-2" title={c.reportSubtype || undefined}>{c.reportSubtype || '—'}</div>
                   </td>
                 ),
                 productName: (
                   <td key="productName">
-                    <span className="rd-cell-clamp-2" title={c.productName || c.objectCategory || undefined}>
+                    <div className="rd-cell-clamp-2" title={c.productName || c.objectCategory || undefined}>
                       {c.productName || c.objectCategory || '—'}
-                    </span>
+                    </div>
                   </td>
                 ),
                 material: (
@@ -186,14 +186,14 @@ export function CertsAvlTab({
                 ),
                 supplierOrClient: (
                   <td key="supplierOrClient">
-                    <span className="rd-cell-clamp-2" title={c.supplierOrClient || c.authority || undefined}>
+                    <div className="rd-cell-clamp-2" title={c.supplierOrClient || c.authority || undefined}>
                       {c.supplierOrClient || c.authority || '—'}
-                    </span>
+                    </div>
                   </td>
                 ),
                 authority: (
                   <td key="authority">
-                    <span className="rd-cell-clamp-2" title={c.authority || undefined}>{c.authority || '—'}</span>
+                    <div className="rd-cell-clamp-2" title={c.authority || undefined}>{c.authority || '—'}</div>
                   </td>
                 ),
                 issuedAt: (
@@ -335,7 +335,7 @@ export function CertsAvlTab({
                     <span className="plm-code">{r.reqNo}</span>
                   </td>
                   <td>
-                    <span className="rd-cell-clamp-2" title={r.title} style={{ fontWeight: 500 }}>{r.title}</span>
+                    <div className="rd-cell-clamp-2" title={r.title} style={{ fontWeight: 500 }}>{r.title}</div>
                   </td>
                   <td className="rd-col-nowrap">
                     <span className="plm-code">{r.material || '—'}</span>

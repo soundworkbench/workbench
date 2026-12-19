@@ -469,8 +469,8 @@ export function ReviewsView({
                     <TableRow key={row.id} data-review-criterion-row={row.id}>
                       <TableCell className="rd-col-nowrap"><StatusPill tone="info">{row.stage}</StatusPill></TableCell>
                       <TableCell className="rd-col-nowrap">{row.kind === 'criterion' ? '评审要素' : '标准交付物'}</TableCell>
-                      <TableCell><span className="rd-cell-clamp-2" title={row.title} style={{ fontWeight: 500 }}>{row.title}</span></TableCell>
-                      <TableCell><span className="rd-cell-clamp-2" title={row.detail}>{row.detail}</span></TableCell>
+                      <TableCell><div className="rd-cell-clamp-2" title={row.title} style={{ fontWeight: 500 }}>{row.title}</div></TableCell>
+                      <TableCell><div className="rd-cell-clamp-2" title={row.detail}>{row.detail}</div></TableCell>
                       <TableCell className="rd-col-nowrap"><StatusPill tone={row.strict ? 'danger' : 'quiet'}>{row.strictLabel}</StatusPill></TableCell>
                       <TableCell className="rd-col-nowrap">{row.mode}</TableCell>
                     </TableRow>

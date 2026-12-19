@@ -102,7 +102,7 @@ export function DraftEbomTreeTable({
                 <EbomLevel depth={node.depth} label={node.itemNo} collapsed={collapsed.has(node.id)}
                   onToggle={!term && node.children.length ? () => toggle(node.id) : undefined} />
               </TableCell>
-              <TableCell className="font-mono text-xs">
+              <TableCell style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: 12 }}>
                 {node.sapCode || <Badge variant="outline" data-unregistered-sap="true" title="尚未建立正式 SAP 料号">
                   {node.tempPartCode || '未建 SAP 料号'}
                 </Badge>}
@@ -112,10 +112,10 @@ export function DraftEbomTreeTable({
                   {node.partName}
                 </Button>
               </TableCell>
-              <TableCell>{node.category}<div className="text-xs text-muted-foreground">{node.spec}</div></TableCell>
+              <TableCell>{node.category}<div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{node.spec}</div></TableCell>
               <TableCell>
                 {isEditing ? <Input aria-label="编辑用量" type="number" step="any" value={editQty}
-                  onChange={e => onChangeEditQty(e.target.value)} className="w-20" /> : node.qty}
+                  onChange={e => onChangeEditQty(e.target.value)} style={{ width: 80 }} /> : node.qty}
               </TableCell>
               <TableCell>{node.unit}</TableCell>
               <TableCell>{version}</TableCell>
@@ -123,17 +123,17 @@ export function DraftEbomTreeTable({
               <TableCell>
                 {isEditing ? <>
                   <Input aria-label="编辑电路位号" value={editRefDes} onChange={e => onChangeEditRefDes(e.target.value)}
-                    placeholder="R1,R2,C10-C15" className="w-44 font-mono" />
-                  {editPreviewRef?.warning && <span className="text-xs text-destructive">{editPreviewRef.warning}</span>}
+                    placeholder="R1,R2,C10-C15" style={{ width: 176, fontFamily: 'var(--font-mono, ui-monospace, monospace)' }} />
+                  {editPreviewRef?.warning && <span style={{ fontSize: 12, color: 'var(--destructive)' }}>{editPreviewRef.warning}</span>}
                 </> : <>
-                  <span className="font-mono text-xs">{node.refDes || '—'}</span>
-                  {node.refDesWarning && <div data-refdes-warning="true" className="text-xs text-destructive">
+                  <span style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: 12 }}>{node.refDes || '—'}</span>
+                  {node.refDesWarning && <div data-refdes-warning="true" style={{ fontSize: 12, color: 'var(--destructive)' }}>
                     {node.refDesWarning}
                   </div>}
                 </>}
               </TableCell>
               <TableCell>
-                <div className="inline-flex">
+                <div style={{ display: 'inline-flex' }}>
                   {isEditing ? (
                     <>
                       <Button size="icon-sm" variant="ghost"

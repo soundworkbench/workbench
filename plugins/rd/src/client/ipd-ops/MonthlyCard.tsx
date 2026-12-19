@@ -69,8 +69,8 @@ export function MonthlyCard({ client, revision }: { client: APIClientLike; revis
   return <Card title="月度汇总与财务/人事导出" actions={data &&
     <Button variant="secondary" disabled={busy} onClick={() => void run('export')}>导出月度核算表（CSV）</Button>}>
     <CardBody>
-      {data && <div className="grid gap-3 tabular-nums">
-        <div className="flex flex-wrap items-center gap-3">
+      {data && <div style={{ display: 'grid', gap: 12, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
           <span>{data.month} · {data.scope === 'self' ? '仅可查看及导出本人数据' : '全员核算'}</span>
           <StatusPill tone={data.live ? 'ok' : 'quiet'}>{data.live ? '飞书受控外发' : '飞书仅预演'}</StatusPill>
         </div>

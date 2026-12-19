@@ -531,7 +531,7 @@ function UserTimesheet({
       accessor: (row) => [row.projectName, row.projectId, row.department, row.taskCode].filter(Boolean).join(' '),
       cell: (row) => {
         const display = formatProjectDisplayName(row.projectId, row.projectName);
-        return <span className="rd-cell-clamp-2" title={display}>{display}</span>;
+        return <div className="rd-cell-clamp-2" title={display}>{display}</div>;
       },
     },
     {
@@ -646,7 +646,7 @@ function UserTimesheet({
       {errorMsg && <Alert variant="destructive">{errorMsg}</Alert>}
 
       {viewTab === 'monthly' ? (
-        <div className="space-y-6" data-timesheet-tab="monthly">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }} data-timesheet-tab="monthly">
           <Tabs value={period} onValueChange={handlePeriodChange}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <span style={{ fontSize: 13.5, fontWeight: 600 }}>周期工时分布</span>
@@ -666,7 +666,7 @@ function UserTimesheet({
           {!fixedProjectId && apiClient && currentUserId && <MonthlyCard client={apiClient} revision={listRevision} />}
         </div>
       ) : (
-        <div className="space-y-6" data-timesheet-tab="daily">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }} data-timesheet-tab="daily">
           {!readOnly && <Card title="工时快捷填报" actions={
             <span className="tabular-nums cs-muted" data-computed-total-hours="true" aria-live="polite"
               data-over-limit={computedTotalHours > 24}>
@@ -674,7 +674,7 @@ function UserTimesheet({
             </span>
           }>
             <CardBody>
-              <form onSubmit={handleSubmit} data-ipd-ops-form="timesheet-logger" className="grid gap-4">
+              <form onSubmit={handleSubmit} data-ipd-ops-form="timesheet-logger" style={{ display: 'grid', gap: 16 }}>
                 <div className="rd-timesheet-grid">
                   <Input label="发生日期" aria-label="工时发生日期" type="date" required
                     value={entryDate} onChange={(e) => draft.update({ entryDate: e.target.value })} />
@@ -728,7 +728,7 @@ function UserTimesheet({
                 </div>
                 <Input label="工作内容摘要" aria-label="工作内容摘要" placeholder="简述当日研发产出"
                   required maxLength={600} value={summaryText} onChange={(e) => draft.update({ summaryText: e.target.value })} />
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                   <Checkbox label="申报驻场补贴（待复核）" aria-label="驻场补贴资格"
                     checked={onsiteType !== 'none' && onsiteAllowanceEligible} disabled={onsiteType === 'none'}
                     onCheckedChange={(checked) => draft.update({ onsiteAllowanceEligible: checked === true })} />
@@ -742,7 +742,7 @@ function UserTimesheet({
 
           <div className="rd-ledger-card tabular-nums" data-ipd-ops-table="timesheets">
             {listFailed && (
-              <div role="alert" className="flex items-center gap-3" style={{ padding: '10px 14px' }}>
+              <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
                 工时明细加载失败
                 <Button variant="secondary" size="sm" onClick={() => setListRevision((revision) => revision + 1)}>重试明细</Button>
               </div>

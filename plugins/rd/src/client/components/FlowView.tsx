@@ -169,7 +169,7 @@ export function FlowView({ workflow, snapshot, currentProject, flowMode, roleFil
         <TableHead>项目名称</TableHead>
         <TableHead>产研线</TableHead>
         {columns.map(({ stage, code }) => <TableHead key={stage + ':' + code}>
-          {stage}{code && <span className="block text-xs">{code}</span>}
+          {stage}{code && <span style={{ display: 'block', fontSize: 12 }}>{code}</span>}
         </TableHead>)}
       </TableRow></TableHeader>
       <TableBody>

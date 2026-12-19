@@ -606,9 +606,9 @@ export function ReleasePackagesPanel({
                     <strong>{pkg.supplierName}</strong>
                   </td>
                   <td>
-                    <span className="plm-muted rd-cell-clamp-2" style={{ fontSize: 12 }} title={pkg.watermarkText}>
+                    <div className="plm-muted rd-cell-clamp-2" style={{ fontSize: 12 }} title={pkg.watermarkText}>
                       {pkg.watermarkText}
-                    </span>
+                    </div>
                   </td>
                   <td className="plm-qty rd-align-right rd-col-nowrap">
                     {pkg.fileIds.length} 份

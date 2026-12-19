@@ -164,7 +164,7 @@ export function WeeklyBoard({ rows, open, filterKey, canWrite, refresh }: {
     {page.pagination}
     </>}
     {panel && <Sheet open onOpenChange={value => { if (!value) close(); }}>
-      <SheetContent side="right" className="rd-project-sheet rd-weekly-sheet p-6">
+      <SheetContent side="right" className="rd-project-sheet rd-weekly-sheet" style={{ padding: 24 }}>
         <SheetHeader>
           <SheetTitle>周会详情</SheetTitle>
           <SheetDescription>{panel.project.n} · {panel.project.id}</SheetDescription>

@@ -214,7 +214,6 @@ export function PlmEcrBoard({
 
       {/* Filter Toolbar */}
       <div
-        className="flex flex-wrap items-center gap-2"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -229,7 +228,7 @@ export function PlmEcrBoard({
       >
         <input
           type="search"
-          className="plm-input flex-1 min-w-[220px]"
+          className="plm-input"
           style={{ minWidth: 220, flex: '1 1 220px' }}
           placeholder="搜索变更单号 / 标题 / 产品型号 / 料号…"
           aria-label="搜索变更申请"

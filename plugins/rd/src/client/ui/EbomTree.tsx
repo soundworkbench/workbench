@@ -48,7 +48,7 @@ export function EbomTreeTools({ query, onChange, levels, onCollapse, onExpand, d
       value={query} onChange={e => onChange(e.target.value)} />
     {onExpand && <Button size="sm" variant="outline" onClick={onExpand}>全部展开</Button>}
     {onCollapse && <Button size="sm" variant="outline" onClick={onCollapse}>全部收起</Button>}
-    <span className="text-xs text-muted-foreground">{levels} 层</span>
+    <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{levels} 层</span>
   </div>;
 }
 

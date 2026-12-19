@@ -19,9 +19,9 @@ export function TimesheetSummaryStrip({ period, summary, onRetry }: TimesheetSum
     ['驻场补贴申报人天', totals?.onsiteEligibleDays, '天'],
   ] as const;
   return (
-    <div className="grid gap-4 tabular-nums">
+    <div style={{ display: 'grid', gap: 16, fontVariantNumeric: 'tabular-nums' }}>
       {summary === 'error' && (
-        <div role="status" className="flex items-center gap-3">
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span>{period === 'week' ? '本周' : '本月'}暂无汇总</span>
           <Button variant="secondary" size="sm" onClick={onRetry}>重试</Button>
         </div>
@@ -46,7 +46,7 @@ export function TimesheetSummaryStrip({ period, summary, onRetry }: TimesheetSum
         </details>
       )}
       {totals && totals.byProject.length > 0 && (
-        <div data-timesheet-project-strip="true" className="flex flex-wrap items-center gap-3">
+        <div data-timesheet-project-strip="true" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
           <span className="cs-muted">项目归集（{totals.startDate} 至 {totals.endDate}）</span>
           {totals.byProject.map((project) => (
             <span key={project.projectId}>

@@ -106,7 +106,7 @@ export function PlmEbomGridTable({
                   <EbomLevel depth={row.lvl} label={`L${row.lvl}`} sap={row.sap} collapsed={isCollapsed}
                     onToggle={row.hasChildren && canToggleTreeNodes ? () => onToggleNode(rowKey) : undefined} />
                 </TableCell>
-                <TableCell className="font-mono text-xs rd-col-nowrap">{row.sap}</TableCell>
+                <TableCell className="rd-col-nowrap" style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: 12 }}>{row.sap}</TableCell>
                 <TableCell>
                   <Button size="sm" variant="link" className="rd-ebom-name rd-cell-clamp-2" title={part?.name || row.sap}
                     onClick={event => { event.stopPropagation(); openPart(); }}>
@@ -118,7 +118,7 @@ export function PlmEbomGridTable({
                     {part?.category || sapType?.label || '—'}
                     {sapType && part?.category && <span> · {sapType.label}</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground rd-cell-clamp-2" title={part?.spec}>{part?.spec}</div>
+                  <div className="rd-cell-clamp-2" style={{ fontSize: 12, color: 'var(--muted-foreground)' }} title={part?.spec}>{part?.spec}</div>
                 </TableCell>}
                 {visible('qty') && <TableCell className="rd-col-nowrap"><span className="rd-align-right">{row.qty}</span></TableCell>}
                 {visible('unit') && <TableCell className="rd-col-nowrap">{row.unit}</TableCell>}
@@ -132,7 +132,7 @@ export function PlmEbomGridTable({
                 {visible('diff') && <TableCell>
                   {row.diff === 'same' ? part?.sapSyncStatus || '—' : <>
                     <StatusPill tone={row.diff === 'del' ? 'danger' : 'warn'}>{changes[row.diff]}</StatusPill>
-                    <div className="text-xs text-muted-foreground">{row.diffTxt}</div>
+                    <div style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{row.diffTxt}</div>
                   </>}
                 </TableCell>}
               </TableRow>

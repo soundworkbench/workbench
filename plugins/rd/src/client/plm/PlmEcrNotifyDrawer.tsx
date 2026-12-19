@@ -137,13 +137,13 @@ export function PlmEcrNotifyPreviewDrawer({
                     fontSize: 13,
                   }}
                 >
-                  <div className="min-w-0 flex-1" style={{ minWidth: 0, flex: '1 1 0%' }}>
+                  <div style={{ minWidth: 0, flex: '1 1 0%' }}>
                     <div style={{ fontWeight: 500 }}>{m.department}</div>
                     <div style={{ fontSize: 12, color: 'var(--sw-muted-text)', overflowWrap: 'anywhere' }}>
                       接收组：{m.groupName} · 通道标签 {m.channelTag}
                     </div>
                   </div>
-                  <span className="cs-badge shrink-0 whitespace-nowrap" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+                  <span className="cs-badge" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {m.deliveryMode === 'live_enabled'
                       ? '受控可发'
                       : m.deliveryMode === 'live_disabled'

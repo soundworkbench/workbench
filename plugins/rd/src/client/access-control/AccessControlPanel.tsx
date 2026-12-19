@@ -62,7 +62,7 @@ const AccessControlPanelInner: React.FC<{
 
   const tabs = section ? ACCESS_CONTROL_TABS.filter(tab => tab.key !== 'audit') : ACCESS_CONTROL_TABS;
   return (
-    <section style={section ? { display: 'grid', gap: 16, minWidth: 0 } : panelRootStyle} className={section ? 'grid gap-4' : undefined} data-testid="access-control-panel">
+    <section style={section ? { display: 'grid', gap: 16, minWidth: 0 } : panelRootStyle} data-testid="access-control-panel">
       {!section && <WorkbenchPageHeader title="权限与成员治理台"
         description="管理成员角色、试用白名单和权限审计记录。"
         actions={<>
