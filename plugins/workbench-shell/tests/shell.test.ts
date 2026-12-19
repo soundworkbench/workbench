@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { parseBootstrap } from '../src/client/recovery';
 import { workbenchRegistry } from '../src/shared/browser-registry';
 import { personalWorkbench } from './legacy';
-import { canonicalLocation, shellDestination } from '../src/shared/catalog';
+import { canonicalLocation, shellDestination, workbenchScope } from '../src/shared/catalog';
 import { shellSearchResultSchema, workbenchDomainSchema, workbenchRegistrationSchema, type ShellBootstrap, type WorkbenchRegistration } from '../src/shared/registration';
 import { createWorkbenchRegistry } from '../src/shared/registry';
 import { hasSensitivePriceData } from '../src/shared/search-privacy';
@@ -50,6 +50,10 @@ describe('default landing', () => {
     expect(landingPath([personalWorkbench, research, hub], ['root'], preferences)).toBe('/hub');
     expect(landingPath([personalWorkbench, research], ['root'], preferences)).toBe('/rd');
     expect(landingPath([personalWorkbench], ['root'], preferences)).toBe('/');
+  });
+  it('resolves fallback workbench scope for qms routes before registration', () => {
+    expect(workbenchScope('/qms/ncr', [])).toBe('qms');
+    expect(workbenchScope('/qms', [])).toBe('qms');
   });
 });
 

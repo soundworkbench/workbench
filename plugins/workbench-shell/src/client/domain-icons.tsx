@@ -10,6 +10,7 @@ export const DOMAIN_ICON_IDS = [
   'isc',
   'm2c',
   'itr',
+  'qms',
 ] as const;
 
 export type DomainIconId = (typeof DOMAIN_ICON_IDS)[number];
@@ -135,6 +136,25 @@ function renderDomainShapes(id: DomainIconId): React.ReactNode {
             d="M16.2 16.4L19.4 19.6L26 11.4"
             stroke="currentColor"
             strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+    case 'qms':
+      return (
+        <>
+          <path
+            d="M16 5.2L24.8 8.8V15.8C24.8 21.4 20.8 24.8 16 26.8C11.2 24.8 7.2 21.4 7.2 15.8V8.8L16 5.2Z"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            opacity="0.72"
+          />
+          <path
+            d="M12.2 16.2L15 19L20.4 13.2"
+            stroke="currentColor"
+            strokeWidth="2.7"
             strokeLinecap="round"
             strokeLinejoin="round"
           />

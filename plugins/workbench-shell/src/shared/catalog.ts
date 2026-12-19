@@ -33,7 +33,7 @@ export function isBusinessDomain(domain: WorkbenchDomain) {
 export function workbenchScope(location: string, registrations: readonly WorkbenchDomain[]) {
   const registered = registrations.find(domain => [domain.basePath, ...domain.legacyPaths ?? []]
     .some(base => pathWithin(location, base)));
-  return registered?.id ?? /^\/(my|hub|rd|platform|planning|insights)(?:[/?#]|$)/.exec(location)?.[1];
+  return registered?.id ?? /^\/(my|hub|rd|platform|planning|insights|qms)(?:[/?#]|$)/.exec(location)?.[1];
 }
 
 export function shellDestination(location: string, session: ShellBootstrap): string {
