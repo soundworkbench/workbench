@@ -235,10 +235,10 @@
   box-shadow: 0 12px 36px var(--sw-shadow); outline: none;
 }
 .sw-shell-root .sw-user-menu-sep {
-  height: 1px; margin: 2px -4px; background: var(--border, var(--sw-border));
+  height: 1px; margin: 4px -4px; background: var(--border, var(--sw-border));
 }
 .sw-shell-root .sw-user-menu-header {
-  display: flex; align-items: center; gap: 8px; padding: 3px 8px 5px;
+  display: flex; align-items: center; gap: 8px; padding: 8px;
 }
 .sw-shell-root .sw-user-menu-identity {
   display: flex; flex-direction: column; flex: 1; min-width: 0;
@@ -253,7 +253,8 @@
   border-radius: 6px; font-size: 12px; line-height: 16px;
 }
 .sw-shell-root :is(.sw-user-menu-link, .sw-user-menu-appearance, .sw-signout) {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 3px 8px;
+  box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
+  min-height: 32px; height: 32px; padding: 6px 8px;
   border: 0; border-radius: 6px; background: transparent; text-align: left;
   font-size: 13px; line-height: 20px; font-weight: 500;
   color: var(--popover-foreground, var(--sw-text));
@@ -270,12 +271,13 @@
 .sw-shell-root :is(.sw-user-menu-link-icon, .sw-user-menu-link-chevron, .sw-user-menu-appearance > svg) {
   flex-shrink: 0; color: var(--muted-foreground, var(--sw-muted-text));
 }
-.sw-shell-root .sw-user-menu-appearance { padding-block: 1px; }
+.sw-shell-root .sw-user-menu-link-chevron { margin-inline-end: -3px; }
 .sw-shell-root .sw-user-menu-appearance [role="tablist"] {
-  display: flex; flex-shrink: 0; padding: 2px; background: var(--muted, var(--sw-muted-surface)); border-radius: 7px;
+  display: flex; flex-shrink: 0; margin-inline-start: auto; padding: 2px;
+  background: var(--muted, var(--sw-muted-surface)); border-radius: 7px;
 }
 .sw-shell-root .sw-user-menu-appearance button {
-  display: grid; place-items: center; width: 26px; height: 24px; border: 0; padding: 0; border-radius: 5px;
+  display: grid; place-items: center; width: 24px; height: 20px; border: 0; padding: 0; border-radius: 5px;
   background: transparent; color: var(--muted-foreground, var(--sw-muted-text));
 }
 .sw-shell-root .sw-user-menu-appearance button:hover:not(:disabled) { color: var(--sw-text); background: var(--sw-hover); }
