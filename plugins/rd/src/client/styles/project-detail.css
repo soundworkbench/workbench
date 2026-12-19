@@ -3,7 +3,12 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
+  min-width: 0;
   animation: rd-pd-panel-in 240ms var(--rd-pd-ease);
+}
+
+.sw-rd-root .rd-pd-panel > [data-project-subview] {
+  min-width: 0;
 }
 
 .sw-rd-root .rd-pd-subview-pad {
@@ -18,8 +23,12 @@
 /* Dual-Column Cockpit (Left Pure Card, Right Subtle Muted, 1px Left Border) */
 .sw-rd-root .rd-pd-cockpit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 28%, 360px);
   flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--card);
 }
 
@@ -37,6 +46,7 @@
   padding: 20px 24px 28px;
   background: var(--card);
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .sw-rd-root .rd-pd-section-title {
@@ -135,6 +145,9 @@
 }
 
 .sw-rd-root .rd-pd-step-card {
+  align-self: start;
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
@@ -208,7 +221,32 @@
   border-top: 0;
 }
 
+.sw-rd-root .rd-pd-task-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+}
+
+.sw-rd-root .rd-pd-task-list > .rd-pd-task-item:first-child {
+  border-top: 0;
+}
+
+.sw-rd-root .rd-pd-task-expand {
+  border: 0;
+  background: transparent;
+  padding: 4px 2px 4px 10px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .sw-rd-root .rd-pd-task-row {
+  flex: 1 1 0%;
+  min-width: 0;
   width: 100%;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto auto auto;
@@ -216,17 +254,12 @@
   gap: 10px;
   padding: 10px 14px;
   border: 0;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   color: var(--foreground);
   text-align: left;
   cursor: pointer;
   font-size: 13px;
   transition: background-color 160ms var(--rd-pd-ease), transform 140ms var(--rd-pd-ease);
-}
-
-.sw-rd-root .rd-pd-task-row:last-child {
-  border-bottom: 0;
 }
 
 .sw-rd-root .rd-pd-task-row:hover {
@@ -237,12 +270,26 @@
   transform: scale(0.992);
 }
 
+.sw-rd-root .rd-pd-task-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .sw-rd-root .rd-pd-task-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
+}
+
+.sw-rd-root .rd-pd-task-subcount {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sw-rd-root .rd-pd-owner {
@@ -289,6 +336,29 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  box-sizing: border-box;
+}
+
+.sw-rd-root .rd-pd-checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sw-rd-root .rd-pd-overview-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.sw-rd-root .rd-pd-checklist-col .rd-pd-kpi {
+  min-width: 0;
+  padding: 8px 12px;
+  box-sizing: border-box;
 }
 
 .sw-rd-root .rd-pd-gauge-card {
@@ -296,6 +366,8 @@
   align-items: center;
   gap: 14px;
   padding: 14px;
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--card);

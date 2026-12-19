@@ -171,6 +171,7 @@ describe('Client Multi-Template IPD Flow Rendering & L3 Collapsible Subtasks', (
               nodes: [
                 { nodeKey: 'node_6_1', code: '6.1', name: '小批量生产条件通过', stageKey: 'release', stageLabel: '发布', laneKey: 'eng', nodeType: 'activity', status: 'in_progress', lockVersion: 1, isSummary: true },
                 { nodeKey: 'node_6_1_1', code: '6.1.1', name: '硬件资料', stageKey: 'release', stageLabel: '发布', laneKey: 'eng', nodeType: 'activity', status: 'not_started', lockVersion: 1, parentNodeKey: 'node_6_1', planLevel: '研发三级计划' },
+                { nodeKey: 'node_6_1_2', code: '6.1.2', name: '结构资料', stageKey: 'release', stageLabel: '发布', laneKey: 'eng', nodeType: 'activity', status: 'done', lockVersion: 2, parentNodeKey: 'node_6_1', planLevel: '研发三级计划' },
               ],
               availableArtifacts: [],
             },
@@ -214,14 +215,20 @@ describe('Client Multi-Template IPD Flow Rendering & L3 Collapsible Subtasks', (
     expect(container.querySelector('[data-task-node="node_6_1"]')).not.toBeNull();
     expect(container.querySelector('[data-task-node="node_6_1_1"]')).toBeNull();
 
-    // Expand parent -> L3 children appear and one-click skip works
+    // Expand parent -> L3 children appear, no inline skip button, skip lives in node drawer (hidden for done nodes)
     await act(async () => {
       (container.querySelector('[data-expand-children="node_6_1"]') as HTMLButtonElement).click();
     });
     expect(container.querySelector('[data-task-node="node_6_1_1"]')).not.toBeNull();
+    expect(container.querySelector('[data-skip-node]')).toBeNull();
 
     await act(async () => {
-      (container.querySelector('[data-skip-node="node_6_1_1"]') as HTMLButtonElement).click();
+      (container.querySelector('[data-task-node="node_6_1_1"]') as HTMLButtonElement).click();
+    });
+    const drawerSkipBtn = document.querySelector('[data-node-sheet-skip]') as HTMLButtonElement | null;
+    expect(drawerSkipBtn).not.toBeNull();
+    await act(async () => {
+      drawerSkipBtn!.click();
     });
     expect(mockRequest).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -233,6 +240,12 @@ describe('Client Multi-Template IPD Flow Rendering & L3 Collapsible Subtasks', (
         }),
       }),
     );
+
+    // Completed node does not offer "不适用（跳过）" in the drawer
+    await act(async () => {
+      (container.querySelector('[data-task-node="node_6_1_2"]') as HTMLButtonElement).click();
+    });
+    expect(document.querySelector('[data-node-sheet-skip]')).toBeNull();
 
     // 2. Legacy 7-stage template still renders 7 stages
     await act(async () => {
@@ -430,10 +443,15 @@ describe('Client Multi-Template IPD Flow Rendering & L3 Collapsible Subtasks', (
     await act(async () => {
       (container.querySelector('[data-expand-children="node_6_1"]') as HTMLButtonElement).click();
     });
-    const skipBtn = container.querySelector('[data-skip-node="node_6_1_1"]') as HTMLButtonElement | null;
-    expect(skipBtn).not.toBeNull();
+    expect(container.querySelector('[data-skip-node="node_6_1_1"]')).toBeNull();
     await act(async () => {
-      skipBtn!.click();
+      (container.querySelector('[data-task-node="node_6_1_1"]') as HTMLButtonElement).click();
+    });
+    const sheetSkipBtn = document.querySelector('[data-node-sheet-skip]') as HTMLButtonElement | null;
+    expect(sheetSkipBtn).not.toBeNull();
+    expect(document.querySelector('.rd-pd-sync-editor')).toBeNull();
+    await act(async () => {
+      sheetSkipBtn!.click();
     });
     expect(mockRequest).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -446,11 +464,6 @@ describe('Client Multi-Template IPD Flow Rendering & L3 Collapsible Subtasks', (
         }),
       }),
     );
-    await act(async () => {
-      (container.querySelector('[data-task-node="node_6_1_1"]') as HTMLButtonElement).click();
-    });
-    expect(document.querySelector('[data-node-sheet-skip]')).not.toBeNull();
-    expect(document.querySelector('.rd-pd-sync-editor')).toBeNull();
   });
 
   it('folds cross-swimlane L3 children (e.g. 5.9.4 in biz, 5.2.3 in gate) under their parent before swimlane grouping', async () => {

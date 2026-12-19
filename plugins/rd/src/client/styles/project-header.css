@@ -8,6 +8,10 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--background);
   color: var(--foreground);
 }
@@ -174,6 +178,7 @@
 
 .sw-rd-root .rd-pd-kpi {
   min-width: 124px;
+  box-sizing: border-box;
   padding: 8px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);

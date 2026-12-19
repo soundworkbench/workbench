@@ -40,12 +40,12 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
   linkedPartCode?: string;
 }) {
   const {
-    isNative, canEditProject, canEditNodes, isReadOnly, activeTab, setActiveTab, showAiPrereview, setShowAiPrereview,
+    isNative, canEditProject, isReadOnly, activeTab, setActiveTab, showAiPrereview, setShowAiPrereview,
     linkedProducts, catalogProducts, linkedProductsLoading, trVerdict, criticalOpenCount, totalHours,
-    hoursScope, setGateKey, setSheetOpen, createRequest, togglingId, skippingNodeKey, sendingFeishu, feishuReceipt,
+    hoursScope, setGateKey, setSheetOpen, createRequest, togglingId, sendingFeishu, feishuReceipt,
     setFeishuReceipt, feishuError, setFeishuError, setSelectedNodeKey, loadLinkedProducts,
     loadProjectDetailData, activeStageMeta, stageSteps, checklist, isStepExpanded, handleToggleStep,
-    expandedParents, handleToggleParent, handleToggleSkipNode,
+    expandedParents, handleToggleParent,
     handleToggleChecklistItem, handleLaunchFeishuReview, apiClient, currentUser, onNavigateToPlm, onDataChanged, onToast,
   } = model;
   const progressRatio =
@@ -146,36 +146,23 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
                 const applicableChildren = children.filter((c) => c.s !== 'skipped');
                 const doneChildren = applicableChildren.filter((c) => c.s === 'finished').length;
                 const isSkipped = node.s === 'skipped';
-                const canQuickSkip = canEditNodes && !node.isSummary && !hasChildren;
 
                 return (
                   <React.Fragment key={node.k}>
                     <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        paddingLeft: depth > 0 ? depth * 20 : 0,
-                      }}
+                      className="rd-pd-task-item"
+                      style={depth > 0 ? { paddingLeft: depth * 20 } : undefined}
                     >
                       {hasChildren && (
                         <button
                           type="button"
+                          className="rd-pd-task-expand"
                           aria-label={isChildrenExpanded ? `收起 ${node.n} 子任务` : `展开 ${node.n} 子任务`}
                           aria-expanded={isChildrenExpanded}
                           data-expand-children={node.k}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleToggleParent(node.k);
-                          }}
-                          style={{
-                            border: 'none',
-                            background: 'transparent',
-                            padding: '4px',
-                            cursor: 'pointer',
-                            color: 'var(--muted-foreground)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
                           }}
                         >
                           {isChildrenExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -188,53 +175,32 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
                         data-node-skipped={isSkipped ? 'true' : 'false'}
                         data-node-depth={depth}
                         tabIndex={expanded ? 0 : -1}
-                        style={{ flex: 1, opacity: isSkipped ? 0.58 : 1 }}
+                        style={isSkipped ? { opacity: 0.58 } : undefined}
                         onClick={() => { setSelectedNodeKey(node.k); setSheetOpen(true); }}
                       >
                         {renderNodeStatusIcon(node)}
-                        <span
-                          className="rd-pd-task-name"
-                          style={isSkipped ? { textDecoration: 'line-through' } : undefined}
-                        >
-                          {node.t ? `${node.t} ` : ''}{node.n}
-                        </span>
-                        {hasChildren && (
+                        <span className="rd-pd-task-main">
                           <span
-                            data-summary-progress={node.k}
-                            style={{ fontSize: '11px', color: 'var(--muted-foreground)', whiteSpace: 'nowrap' }}
+                            className="rd-pd-task-name"
+                            style={isSkipped ? { textDecoration: 'line-through' } : undefined}
                           >
-                            子任务 {doneChildren}/{applicableChildren.length}
+                            {node.t ? `${node.t} ` : ''}{node.n}
                           </span>
-                        )}
+                          {hasChildren && (
+                            <span
+                              className="rd-pd-task-subcount"
+                              data-summary-progress={node.k}
+                            >
+                              子任务 {doneChildren}/{applicableChildren.length}
+                            </span>
+                          )}
+                        </span>
                         <span className="rd-pd-owner">{ownerText}</span>
                         <span className="rd-pd-due">{node.ef || '待排期'}</span>
                         <span className="rd-pd-status-text" data-tone={statusText.tone}>
                           {statusText.label}
                         </span>
                       </button>
-                      {canQuickSkip && (
-                        <button
-                          type="button"
-                          data-skip-node={node.k}
-                          disabled={skippingNodeKey === node.k}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleToggleSkipNode(node.k, isSkipped);
-                          }}
-                          style={{
-                            border: '1px solid var(--border)',
-                            background: 'var(--card)',
-                            color: 'var(--muted-foreground)',
-                            borderRadius: '6px',
-                            padding: '3px 7px',
-                            fontSize: '11px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {isSkipped ? '恢复' : '不适用'}
-                        </button>
-                      )}
                     </div>
                     {hasChildren && isChildrenExpanded && (
                       <div data-children-group={node.k}>
@@ -424,7 +390,7 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
             {timeline}
 
             <aside className="rd-pd-checklist-col" aria-label={`${activeStageMeta.shortLabel} 概览摘要`}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div className="rd-pd-checklist-head">
                 <h2 className="rd-pd-section-title">
                   {activeStageMeta.shortLabel} 阶段准备度
                 </h2>
@@ -480,7 +446,7 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
                 </div>
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="rd-pd-overview-kpis">
                 <div className="rd-pd-kpi" data-overview-kpi="critical-defects">
                   <span className="rd-pd-kpi-label">未结严重缺陷</span>
                   <span className="rd-pd-kpi-value" data-danger={(criticalOpenCount ?? 0) > 0 ? 'true' : 'false'}>
@@ -567,7 +533,7 @@ export function ProjectDetailPanel({ model, project, linkedPartCode }: {
 
           {/* Right Column: Stage Review Checklist */}
           <aside className="rd-pd-checklist-col" aria-label={`${activeStageMeta.shortLabel} 评审清单`}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div className="rd-pd-checklist-head">
               <h2 className="rd-pd-section-title" data-checklist-heading="true">
                 {activeStageMeta.shortLabel} 评审清单
               </h2>

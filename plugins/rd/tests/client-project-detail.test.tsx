@@ -578,6 +578,12 @@ describe('ProjectDetailPage standalone route, review checklist, readonly guard, 
       expect(width).toBe('1');
     }
     expect(projectDetailCss).toContain('background: var(--card);');
+    // Issue #431 layout fixes: single-row card no stretch/floating divider, right column zero-clipping at 1280-1440
+    expect(projectDetailCss).toContain('align-self: start;');
+    expect(projectDetailCss).toContain('.rd-pd-task-list > .rd-pd-task-item:first-child');
+    expect(projectDetailCss).toContain('grid-template-columns: minmax(0, 1fr) clamp(300px, 28%, 360px);');
+    expect(projectDetailCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
+    expect(projectDetailCss).toContain('.rd-pd-checklist-col .rd-pd-kpi');
     // Guardrail hygiene: no --cs-* legacy tokens, no hex colors
     expect(projectDetailCss).not.toMatch(/--cs-/);
     expect(projectDetailCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

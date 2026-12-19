@@ -10,7 +10,6 @@ import {
   fetchIpdProjectDetail,
   sendIpdFeishuCard,
   toggleIpdPreReview,
-  updateIpdNode,
   type IpdProjectDetailResponse,
   type IpdTrGateVerdict,
   type SendFeishuCardResult,
@@ -166,7 +165,6 @@ export function useProjectDetail({
   const [sheetOpen, setSheetOpen] = useState(Boolean(initialNodeKey));
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
-  const [skippingNodeKey, setSkippingNodeKey] = useState<string | null>(null);
   const [createRequest, setCreateRequest] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [sendingFeishu, setSendingFeishu] = useState(false);
@@ -326,32 +324,6 @@ export function useProjectDetail({
     setExpandedParents((prev) => ({ ...prev, [nodeKey]: !prev[nodeKey] }));
   }, []);
 
-  const handleToggleSkipNode = useCallback(
-    async (nodeKey: string, currentlySkipped: boolean) => {
-      if (!canEditNodes || !project || skippingNodeKey) return;
-      const detailNode = ipdDetail?.nodes.find((n) => n.nodeKey === nodeKey);
-      const expectedLockVersion = detailNode?.lockVersion ?? 1;
-      setSkippingNodeKey(nodeKey);
-      try {
-        await updateIpdNode({
-          projectId: project.id,
-          nodeKey,
-          expectedLockVersion,
-          status: currentlySkipped ? 'not_started' : 'skipped',
-        });
-        invalidateSwr(`project:detail:${project.id}`);
-        await loadProjectDetailData(undefined, true);
-        await onDataChanged?.();
-        onToast?.(currentlySkipped ? '已恢复节点为待开始' : '已标记节点为不适用（跳过）');
-      } catch (err) {
-        onToast?.(errorText(err, '更新节点状态失败'));
-      } finally {
-        setSkippingNodeKey(null);
-      }
-    },
-    [canEditNodes, project, ipdDetail, skippingNodeKey, loadProjectDetailData, onDataChanged, onToast],
-  );
-
   const handleToggleChecklistItem = useCallback(
     async (item: StageChecklistItem) => {
       const node = ipdDetail?.nodes.find(n => n.nodeKey === item.nodeKey);
@@ -434,12 +406,12 @@ export function useProjectDetail({
     setEditDrawerOpen, templateKey, detailStages, isSixStage, currentStageIndex, activeStageMeta,
     setSelectedStageKey, activeTab, setActiveTab,
     ipdDetail, criticalOpenCount, totalHours, hoursScope, setGateKey, sheetOpen, setSheetOpen,
-    setCreateRequest, togglingId, skippingNodeKey, sendingFeishu, setFeishuReceipt, setFeishuError,
+    setCreateRequest, togglingId, sendingFeishu, setFeishuReceipt, setFeishuError,
     loadProjectDetailData, tabGlide, selectedNode, selectedNodeDetail, projectId, snapshot, apiClient,
     onBack, onSwitchProject, onDataChanged, onToast, showAiPrereview, setShowAiPrereview, linkedProducts,
     catalogProducts, linkedProductsLoading, trVerdict, createRequest, feishuReceipt, feishuError,
     setSelectedNodeKey, loadLinkedProducts, stageSteps, checklist, isStepExpanded, handleToggleStep,
-    expandedParents, handleToggleParent, handleToggleSkipNode,
+    expandedParents, handleToggleParent,
     handleToggleChecklistItem, handleLaunchFeishuReview, currentUser, onNavigateToPlm,
   };
 }

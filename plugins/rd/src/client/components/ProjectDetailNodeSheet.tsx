@@ -255,7 +255,7 @@ export function ProjectDetailNodeSheet({
               >
                 标记已完成
               </Button>
-              {!node.isSummary && (
+              {!node.isSummary && nodeDetail.status !== 'done' && current !== 'finished' && (
                 <Button
                   size="sm"
                   variant={nodeDetail.status === 'skipped' ? 'default' : 'outline'}
