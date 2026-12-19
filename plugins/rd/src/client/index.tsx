@@ -2,7 +2,6 @@ import { injectAllWorkbenchApiClients } from './api/injectAllApiClients';
 import { registerRdNavigation, type RdShellRegistry } from '../shared/shell-domain';
 import React from 'react';
 import { Plugin } from '@nocobase/client';
-import { Button, Tooltip } from 'antd';
 import { Layers } from 'lucide-react';
 import { createPrefetch } from './api/prefetch';
 import { RdWorkbenchApp, preloadRoute } from './components/RdWorkbenchApp';
@@ -45,26 +44,30 @@ const CommandPaletteModal = deferPanel(() => import('./power-ux/CommandPaletteMo
 
 function WorkbenchPinnedShortcut() {
   return (
-    <Tooltip title="打开SoundWorkbench 产品工作台">
-      <Button
-        type="text"
-        size="small"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          color: 'inherit',
-        }}
-        onClick={() => {
-          if (typeof window !== 'undefined') {
-            window.location.href = '/rd-workbench';
-          }
-        }}
-      >
-        <Layers size={15} strokeWidth={1.75} />
-        <span>产品工作台</span>
-      </Button>
-    </Tooltip>
+    <button
+      type="button"
+      title="打开SoundWorkbench 产品工作台"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        color: 'inherit',
+        background: 'transparent',
+        border: 'none',
+        padding: '4px 8px',
+        borderRadius: 6,
+        cursor: 'pointer',
+        fontSize: 13,
+      }}
+      onClick={() => {
+        if (typeof window !== 'undefined') {
+          window.location.href = '/rd-workbench';
+        }
+      }}
+    >
+      <Layers size={15} strokeWidth={1.75} />
+      <span>产品工作台</span>
+    </button>
   );
 }
 
@@ -79,9 +82,21 @@ function WorkbenchPluginSettingsPage() {
         <code>rd_plm_cad_files</code>、<code>rd_plm_sap_jobs</code>）及全量{' '}
         <code>/api/rdWorkbench:*</code> 业务接口，可直接用于 NocoBase 原生表格、看板、工作流与 MCP。
       </p>
-      <Button
-        type="primary"
-        style={{ background: 'var(--cs-brand)', borderColor: 'var(--cs-brand)' }}
+      <button
+        type="button"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: '8px 16px',
+          borderRadius: 6,
+          border: '1px solid var(--cs-brand)',
+          background: 'var(--cs-brand)',
+          color: 'var(--primary-foreground)',
+          fontSize: 13,
+          fontWeight: 500,
+          cursor: 'pointer',
+        }}
         onClick={() => {
           if (typeof window !== 'undefined') {
             window.location.href = '/rd-workbench';
@@ -89,7 +104,7 @@ function WorkbenchPluginSettingsPage() {
         }}
       >
         进入SoundWorkbench 产品工作台 →
-      </Button>
+      </button>
     </div>
   );
 }

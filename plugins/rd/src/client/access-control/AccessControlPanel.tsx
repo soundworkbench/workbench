@@ -105,7 +105,7 @@ const AccessControlPanelInner: React.FC<{
         </div>
       )}
 
-      <nav aria-label="权限治理子页签" style={{ display: 'flex' }}>
+      <nav aria-label="权限治理子页签" style={{ display: 'flex', alignItems: 'center' }}>
         <TabList aria-label="权限治理视图" style={segmentedBarStyle}>
           {tabs.map((tab) => {
             const active = activeTab === tab.key;

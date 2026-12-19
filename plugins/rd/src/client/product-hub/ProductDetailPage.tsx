@@ -109,6 +109,7 @@ export interface ProductDetailPageProps {
     productId: string,
     section: 'performance' | 'launch' | 'value-prop' | 'attribution',
   ) => void;
+  onNavigatePath?: (path: string) => void;
   onToast?: (msg: string) => void;
 }
 
@@ -130,6 +131,129 @@ const PLR_COMPLETENESS_ZH: Record<string, { label: string; tone: 'ok' | 'warn' |
   partial: { label: '待核实', tone: 'warn' },
   unconnected: { label: '未接入', tone: 'neutral' },
 };
+
+const PLR_WINDOW_ZH: Record<string, string> = {
+  day_90: '上市 90 天',
+  day_180: '上市 180 天',
+  day_365: '上市 365 天',
+};
+
+const REQ_STATUS_ZH: Record<string, { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }> = {
+  draft: { label: '草稿', tone: 'neutral' },
+  open: { label: '待评审', tone: 'info' },
+  pending: { label: '待处理', tone: 'neutral' },
+  review: { label: '评审中', tone: 'info' },
+  in_review: { label: '评审中', tone: 'info' },
+  approved: { label: '已批准', tone: 'ok' },
+  in_progress: { label: '开发中', tone: 'info' },
+  doing: { label: '进行中', tone: 'info' },
+  done: { label: '已完成', tone: 'ok' },
+  completed: { label: '已完成', tone: 'ok' },
+  closed: { label: '已关闭', tone: 'ok' },
+  rejected: { label: '已驳回', tone: 'danger' },
+  cancelled: { label: '已取消', tone: 'neutral' },
+  archived: { label: '已归档', tone: 'neutral' },
+};
+
+const CHANGE_STATUS_ZH: Record<string, { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }> = {
+  draft: { label: '草稿', tone: 'neutral' },
+  submitted: { label: '已提交', tone: 'info' },
+  open: { label: '待处理', tone: 'info' },
+  pending: { label: '待审批', tone: 'warn' },
+  under_review: { label: '评审中', tone: 'info' },
+  in_review: { label: '评审中', tone: 'info' },
+  reviewing: { label: '评审中', tone: 'info' },
+  approved: { label: '已批准', tone: 'ok' },
+  rejected: { label: '已驳回', tone: 'danger' },
+  implemented: { label: '已实施', tone: 'ok' },
+  released: { label: '已发布', tone: 'ok' },
+  effective: { label: '已生效', tone: 'ok' },
+  closed: { label: '已关闭', tone: 'ok' },
+  cancelled: { label: '已取消', tone: 'neutral' },
+};
+
+const ISSUE_STATUS_ZH: Record<string, { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }> = {
+  open: { label: '待处理', tone: 'warn' },
+  new: { label: '新建', tone: 'info' },
+  pending: { label: '待处理', tone: 'warn' },
+  triaged: { label: '已分诊', tone: 'info' },
+  assigned: { label: '已指派', tone: 'info' },
+  in_progress: { label: '处理中', tone: 'info' },
+  investigating: { label: '排查中', tone: 'info' },
+  fixing: { label: '修复中', tone: 'info' },
+  resolved: { label: '已解决', tone: 'ok' },
+  verified: { label: '已验证', tone: 'ok' },
+  closed: { label: '已关闭', tone: 'ok' },
+  reopened: { label: '重开', tone: 'danger' },
+  rejected: { label: '已驳回', tone: 'neutral' },
+  wontfix: { label: '暂不修复', tone: 'neutral' },
+  deferred: { label: '延期处理', tone: 'neutral' },
+};
+
+function resolveStatusMeta(
+  map: Record<string, { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }>,
+  raw: string | null | undefined,
+  fallbackTone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' = 'neutral',
+): { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' } {
+  const value = (raw ?? '').trim();
+  if (!value) return { label: '未知', tone: 'neutral' };
+  const key = value.toLowerCase();
+  if (map[key]) return map[key]!;
+  if (value === '已生效' || value === '已关闭' || value === '已完成' || value === '已发布') {
+    return { label: value, tone: 'ok' };
+  }
+  if (value === '已驳回' || value === '已作废') {
+    return { label: value, tone: 'danger' };
+  }
+  return { label: value, tone: fallbackTone };
+}
+
+const BOM_TREE_BASE_LEFT = 12;
+const BOM_TREE_INDENT_STEP = 18;
+
+interface BomTreeGuideInfo {
+  depth: number;
+  passThroughs: Array<{ depth: number; left: number }>;
+  elbow: { left: number; width: number } | null;
+  stemLeft: number | null;
+  contentPadLeft: number;
+}
+
+function computeBomTreeGuides(rows: ReadonlyArray<{ lvl: number }>): BomTreeGuideInfo[] {
+  return rows.map((row, idx) => {
+    const depth = Math.max(0, (row.lvl ?? 1) - 1);
+    const nextRow = rows[idx + 1];
+    const hasChildren = Boolean(nextRow && Math.max(0, (nextRow.lvl ?? 1) - 1) > depth);
+    const passThroughs: Array<{ depth: number; left: number }> = [];
+    for (let anc = 0; anc < depth - 1; anc++) {
+      let hasMoreAtAnc = false;
+      for (let j = idx + 1; j < rows.length; j++) {
+        const jDepth = Math.max(0, (rows[j]!.lvl ?? 1) - 1);
+        if (jDepth <= anc) break;
+        if (jDepth === anc + 1) {
+          hasMoreAtAnc = true;
+          break;
+        }
+      }
+      if (hasMoreAtAnc) {
+        passThroughs.push({
+          depth: anc,
+          left: BOM_TREE_BASE_LEFT + anc * BOM_TREE_INDENT_STEP + 6,
+        });
+      }
+    }
+    const contentPadLeft = BOM_TREE_BASE_LEFT + depth * BOM_TREE_INDENT_STEP;
+    const elbow =
+      depth > 0
+        ? {
+            left: BOM_TREE_BASE_LEFT + (depth - 1) * BOM_TREE_INDENT_STEP + 6,
+            width: Math.max(8, BOM_TREE_INDENT_STEP - 6),
+          }
+        : null;
+    const stemLeft = hasChildren ? BOM_TREE_BASE_LEFT + depth * BOM_TREE_INDENT_STEP + 6 : null;
+    return { depth, passThroughs, elbow, stemLeft, contentPadLeft };
+  });
+}
 
 function matchesProductScope(
   haystack: readonly (string | null | undefined)[],
@@ -154,8 +278,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onOpenProject,
   onNavigatePlmBom,
   onNavigateGrowth,
+  onNavigatePath,
   onToast,
 }) => {
+  const navigateToPath = useCallback(
+    (path: string) => {
+      if (onNavigatePath) {
+        onNavigatePath(path);
+        return;
+      }
+      if (typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function') {
+        window.history.pushState(window.history.state, '', path);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    },
+    [onNavigatePath],
+  );
   useProductHubStyles();
   const api = useProductHubApi(apiClient);
   const swrScopeKey = useSwrScopeKey();
@@ -1286,7 +1424,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           PLR_COMPLETENESS_ZH.unconnected;
                         return (
                           <tr key={plr.id}>
-                            <td>{plr.review_window}</td>
+                            <td>{PLR_WINDOW_ZH[plr.review_window] ?? plr.review_window}</td>
                             <td>
                               {revText ?? <StatusPill tone="neutral">未接入</StatusPill>}
                             </td>
@@ -1376,7 +1514,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           </StatusPill>
                         </td>
                         <td>
-                          <StatusPill tone="neutral">{req.status}</StatusPill>
+                          {(() => {
+                            const reqSt = resolveStatusMeta(REQ_STATUS_ZH, req.status);
+                            return <StatusPill tone={reqSt.tone}>{reqSt.label}</StatusPill>;
+                          })()}
                         </td>
                         <td>{req.ownerName || '待分配'}</td>
                       </tr>
@@ -1501,78 +1642,135 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             ) : !bomData || bomData.rows.length === 0 ? (
               <WorkbenchEmpty message="该版本暂无已同步 BOM 明细行" />
             ) : (
-              <Table aria-label="产品版本 BOM 结构与图档">
-                <thead>
-                  <tr>
-                    <th>层级</th>
-                    <th>物料号</th>
-                    <th>物料名称</th>
-                    <th>用量</th>
-                    <th>关联受控图档</th>
-                    <th>防爆锁状态</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bomData.rows.map((row, idx) => {
-                    const docInfo = bomLinkedDocs[row.sap];
-                    const filesCount = docInfo?.files.length ?? 0;
-                    const releasedCount = docInfo?.signoffSummary.releasedCount ?? 0;
-                    const inSignoffCount = docInfo?.signoffSummary.inSignoffCount ?? 0;
-                    const hasExLock = Boolean(docInfo?.hasActiveExLock);
-                    const firstLock = docInfo?.exGuardLocks[0];
-                    return (
-                      <tr key={`${row.sap}-${idx}`} data-bom-sap={row.sap}>
-                        <td className="rd-col-nowrap">
-                          <span
-                            className="rd-ph-code-mono"
-                            style={{ paddingLeft: Math.max(0, row.lvl - 1) * 14 }}
+              <div className="rd-ph-fusion-wrap">
+                <Table className="rd-ph-fusion-table" aria-label="产品版本 BOM 结构与图档">
+                  <thead>
+                    <tr>
+                      <th className="rd-ph-outline-head">层级</th>
+                      <th>物料号</th>
+                      <th>物料名称</th>
+                      <th>用量</th>
+                      <th>关联受控图档</th>
+                      <th>防爆锁状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(() => {
+                      const bomGuides = computeBomTreeGuides(bomData.rows);
+                      return bomData.rows.map((row, idx) => {
+                        const guide = bomGuides[idx]!;
+                        const docInfo = bomLinkedDocs[row.sap];
+                        const filesCount = docInfo?.files.length ?? 0;
+                        const releasedCount = docInfo?.signoffSummary.releasedCount ?? 0;
+                        const inSignoffCount = docInfo?.signoffSummary.inSignoffCount ?? 0;
+                        const hasExLock = Boolean(docInfo?.hasActiveExLock);
+                        const firstLock = docInfo?.exGuardLocks[0];
+                        const handleJumpBom = () => {
+                          if (onNavigatePlmBom) {
+                            onNavigatePlmBom({
+                              bomKey: selectedVersion?.bom_key ?? bomData?.bom?.bomKey ?? null,
+                              material: row.sap,
+                              plant: selectedVersion?.bom_plant ?? bomData?.bom?.plant ?? null,
+                            });
+                          } else {
+                            navigateToPath(`/rd/plm/bom?productId=${encodeURIComponent(row.sap)}`);
+                          }
+                        };
+                        return (
+                          <tr
+                            key={`${row.sap}-${idx}`}
+                            data-bom-sap={row.sap}
+                            data-clickable="true"
+                            onClick={handleJumpBom}
                           >
-                            L{row.lvl}
-                          </span>
-                        </td>
-                        <td className="rd-col-nowrap">
-                          <span className="rd-ph-code-mono">{row.sap}</span>
-                        </td>
-                        <td>{row.part?.name ?? row.note ?? '—'}</td>
-                        <td>
-                          {row.qty} {row.unit}
-                        </td>
-                        <td>
-                          <div className="rd-ph-meta-chips">
-                            {filesCount > 0 ? (
-                              <StatusPill tone="info">
-                                <FileText size={11} aria-hidden="true" /> {filesCount} 份图档
-                              </StatusPill>
-                            ) : (
-                              <StatusPill tone="neutral">无图档</StatusPill>
-                            )}
-                            {releasedCount > 0 && (
-                              <StatusPill tone="ok">已签发 {releasedCount}</StatusPill>
-                            )}
-                            {inSignoffCount > 0 && (
-                              <StatusPill tone="warn">签审中 {inSignoffCount}</StatusPill>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          {hasExLock ? (
-                            <div className="rd-ph-meta-chips">
-                              <StatusPill tone="danger">
-                                <ShieldAlert size={11} aria-hidden="true" /> 防爆禁替锁
-                              </StatusPill>
-                              {firstLock?.certNo && (
-                                <span className="rd-ph-code-mono">{firstLock.certNo}</span>
+                            <td className={`rd-ph-outline-cell${guide.stemLeft !== null ? ' is-parent' : ''}`}>
+                              L{row.lvl}
+                            </td>
+                            <td className="tree-cell">
+                              <div className="tree-guides" aria-hidden="true">
+                                {guide.passThroughs.map((pass) => (
+                                  <span
+                                    key={pass.depth}
+                                    className="tree-guide-pass"
+                                    style={{ left: `${pass.left}px` }}
+                                  />
+                                ))}
+                                {guide.elbow && (
+                                  <span
+                                    className="tree-guide-elbow"
+                                    style={{
+                                      left: `${guide.elbow.left}px`,
+                                      width: `${guide.elbow.width}px`,
+                                    }}
+                                  />
+                                )}
+                                {guide.stemLeft !== null && (
+                                  <span
+                                    className="tree-guide-stem"
+                                    style={{ left: `${guide.stemLeft}px` }}
+                                  />
+                                )}
+                              </div>
+                              <div
+                                className="tree-content"
+                                style={{ paddingLeft: `${guide.contentPadLeft}px` }}
+                              >
+                                <button
+                                  type="button"
+                                  className="rd-ph-row-link rd-ph-code-mono"
+                                  data-jump-bom-sap={row.sap}
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    handleJumpBom();
+                                  }}
+                                >
+                                  <span>{row.sap}</span>
+                                  <ExternalLink size={11} aria-hidden="true" />
+                                </button>
+                              </div>
+                            </td>
+                            <td>{row.part?.name ?? row.note ?? '—'}</td>
+                            <td>
+                              {row.qty} {row.unit}
+                            </td>
+                            <td>
+                              <div className="rd-ph-meta-chips">
+                                {filesCount > 0 ? (
+                                  <StatusPill tone="info">
+                                    <FileText size={11} aria-hidden="true" /> {filesCount} 份图档
+                                  </StatusPill>
+                                ) : (
+                                  <StatusPill tone="neutral">无图档</StatusPill>
+                                )}
+                                {releasedCount > 0 && (
+                                  <StatusPill tone="ok">已签发 {releasedCount}</StatusPill>
+                                )}
+                                {inSignoffCount > 0 && (
+                                  <StatusPill tone="warn">签审中 {inSignoffCount}</StatusPill>
+                                )}
+                              </div>
+                            </td>
+                            <td>
+                              {hasExLock ? (
+                                <div className="rd-ph-meta-chips">
+                                  <StatusPill tone="danger">
+                                    <ShieldAlert size={11} aria-hidden="true" /> 防爆禁替锁
+                                  </StatusPill>
+                                  {firstLock?.certNo && (
+                                    <span className="rd-ph-code-mono">{firstLock.certNo}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <StatusPill tone="neutral">无锁</StatusPill>
                               )}
-                            </div>
-                          ) : (
-                            <StatusPill tone="neutral">无锁</StatusPill>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
+                  </tbody>
+                </Table>
+              </div>
             )}
           </div>
         )}
@@ -1601,27 +1799,47 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {ecrs.map((e) => (
-                      <tr key={e.ecrNo}>
-                        <td className="rd-col-nowrap">
-                          <span className="rd-ph-code-mono">{e.ecrNo}</span>
-                        </td>
-                        <td>
-                          <strong>{e.title}</strong>
-                        </td>
-                        <td>{e.reasonType}</td>
-                        <td>
-                          {e.safetyImpactFlag ? (
-                            <StatusPill tone="danger">涉防爆/安规</StatusPill>
-                          ) : (
-                            <StatusPill tone="neutral">常规</StatusPill>
-                          )}
-                        </td>
-                        <td>
-                          <StatusPill tone="info">{e.status}</StatusPill>
-                        </td>
-                      </tr>
-                    ))}
+                    {ecrs.map((e) => {
+                      const ecrSt = resolveStatusMeta(CHANGE_STATUS_ZH, e.status, 'info');
+                      const jumpEcr = () =>
+                        navigateToPath(`/rd/plm/changes?tab=ecr&q=${encodeURIComponent(e.ecrNo)}`);
+                      return (
+                        <tr
+                          key={e.ecrNo}
+                          style={{ cursor: 'pointer' }}
+                          onClick={jumpEcr}
+                        >
+                          <td className="rd-col-nowrap">
+                            <button
+                              type="button"
+                              className="rd-ph-row-link rd-ph-code-mono"
+                              data-jump-ecr={e.ecrNo}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                jumpEcr();
+                              }}
+                            >
+                              <span>{e.ecrNo}</span>
+                              <ExternalLink size={11} aria-hidden="true" />
+                            </button>
+                          </td>
+                          <td>
+                            <strong>{e.title}</strong>
+                          </td>
+                          <td>{e.reasonType}</td>
+                          <td>
+                            {e.safetyImpactFlag ? (
+                              <StatusPill tone="danger">涉防爆/安规</StatusPill>
+                            ) : (
+                              <StatusPill tone="neutral">常规</StatusPill>
+                            )}
+                          </td>
+                          <td>
+                            <StatusPill tone={ecrSt.tone}>{ecrSt.label}</StatusPill>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </Table>
               )}
@@ -1648,23 +1866,41 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {ecns.map((e) => (
-                      <tr key={e.id}>
-                        <td className="rd-col-nowrap">
-                          <span className="rd-ph-code-mono">{e.id}</span>
-                        </td>
-                        <td>
-                          <strong>{e.title}</strong>
-                        </td>
-                        <td>{e.switchMode || '—'}</td>
-                        <td>
-                          <StatusPill tone={e.status === '已生效' ? 'ok' : 'warn'}>
-                            {e.status}
-                          </StatusPill>
-                        </td>
-                        <td>{e.date || '—'}</td>
-                      </tr>
-                    ))}
+                    {ecns.map((e) => {
+                      const ecnSt = resolveStatusMeta(CHANGE_STATUS_ZH, e.status, 'warn');
+                      const jumpEcn = () =>
+                        navigateToPath(`/rd/plm/changes?tab=ecn&q=${encodeURIComponent(e.id)}`);
+                      return (
+                        <tr
+                          key={e.id}
+                          style={{ cursor: 'pointer' }}
+                          onClick={jumpEcn}
+                        >
+                          <td className="rd-col-nowrap">
+                            <button
+                              type="button"
+                              className="rd-ph-row-link rd-ph-code-mono"
+                              data-jump-ecn={e.id}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                jumpEcn();
+                              }}
+                            >
+                              <span>{e.id}</span>
+                              <ExternalLink size={11} aria-hidden="true" />
+                            </button>
+                          </td>
+                          <td>
+                            <strong>{e.title}</strong>
+                          </td>
+                          <td>{e.switchMode || '—'}</td>
+                          <td>
+                            <StatusPill tone={ecnSt.tone}>{ecnSt.label}</StatusPill>
+                          </td>
+                          <td>{e.date || '—'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </Table>
               )}
@@ -1730,46 +1966,98 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {qualityIssues.map((q) => (
-                          <tr key={`q-${q.issueNo}`}>
-                            <td>
-                              <strong>{q.title}</strong>
-                              {q.issueNo && !isInternalSyncCode(q.issueNo) && (
-                                <div className="rd-ph-code-mono">{q.issueNo}</div>
-                              )}
-                            </td>
-                            <td>PLM 质量 ({q.stage})</td>
-                            <td>
-                              <StatusPill tone={q.severity === 'S0致命' ? 'danger' : 'warn'}>
-                                {q.severity}
-                              </StatusPill>
-                            </td>
-                            <td>
-                              <StatusPill tone={q.status === 'closed' ? 'ok' : 'neutral'}>
-                                {q.status}
-                              </StatusPill>
-                            </td>
-                          </tr>
-                        ))}
-                        {projectIssues.map((iss) => (
-                          <tr key={`i-${iss.id}`}>
-                            <td>
-                              <strong>{iss.title}</strong>
-                              {iss.issueCode && !isInternalSyncCode(iss.issueCode) && (
-                                <div className="rd-ph-code-mono">{iss.issueCode}</div>
-                              )}
-                            </td>
-                            <td>项目缺陷/客诉</td>
-                            <td>
-                              <StatusPill tone={iss.severity === 'S0' ? 'danger' : 'warn'}>
-                                {iss.severity}
-                              </StatusPill>
-                            </td>
-                            <td>
-                              <StatusPill tone="neutral">{iss.status}</StatusPill>
-                            </td>
-                          </tr>
-                        ))}
+                        {qualityIssues.map((q) => {
+                          const qSt = resolveStatusMeta(ISSUE_STATUS_ZH, q.status);
+                          const jumpQuality = () => {
+                            if (q.projectWorkItemId && onOpenProject) {
+                              onOpenProject(q.projectWorkItemId);
+                            } else {
+                              navigateToPath(
+                                `/rd/plm/quality?q=${encodeURIComponent(q.issueNo || q.title)}`,
+                              );
+                            }
+                          };
+                          return (
+                            <tr
+                              key={`q-${q.issueNo}`}
+                              style={{ cursor: 'pointer' }}
+                              onClick={jumpQuality}
+                            >
+                              <td>
+                                <button
+                                  type="button"
+                                  className="rd-ph-row-link"
+                                  data-jump-quality-issue={q.issueNo}
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    jumpQuality();
+                                  }}
+                                >
+                                  <span>{q.title}</span>
+                                  <ExternalLink size={11} aria-hidden="true" />
+                                </button>
+                                {q.issueNo && !isInternalSyncCode(q.issueNo) && (
+                                  <div className="rd-ph-code-mono">{q.issueNo}</div>
+                                )}
+                              </td>
+                              <td>PLM 质量 ({q.stage})</td>
+                              <td>
+                                <StatusPill tone={q.severity === 'S0致命' ? 'danger' : 'warn'}>
+                                  {q.severity}
+                                </StatusPill>
+                              </td>
+                              <td>
+                                <StatusPill tone={qSt.tone}>{qSt.label}</StatusPill>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {projectIssues.map((iss) => {
+                          const issSt = resolveStatusMeta(ISSUE_STATUS_ZH, iss.status);
+                          const jumpIssue = () => {
+                            if (iss.projectId && onOpenProject) {
+                              onOpenProject(iss.projectId);
+                            } else {
+                              navigateToPath(
+                                `/rd/ipd/issues?q=${encodeURIComponent(iss.issueCode || iss.title)}`,
+                              );
+                            }
+                          };
+                          return (
+                            <tr
+                              key={`i-${iss.id}`}
+                              style={{ cursor: 'pointer' }}
+                              onClick={jumpIssue}
+                            >
+                              <td>
+                                <button
+                                  type="button"
+                                  className="rd-ph-row-link"
+                                  data-jump-project-issue={iss.issueCode || String(iss.id)}
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    jumpIssue();
+                                  }}
+                                >
+                                  <span>{iss.title}</span>
+                                  <ExternalLink size={11} aria-hidden="true" />
+                                </button>
+                                {iss.issueCode && !isInternalSyncCode(iss.issueCode) && (
+                                  <div className="rd-ph-code-mono">{iss.issueCode}</div>
+                                )}
+                              </td>
+                              <td>项目缺陷/客诉</td>
+                              <td>
+                                <StatusPill tone={iss.severity === 'S0' ? 'danger' : 'warn'}>
+                                  {iss.severity}
+                                </StatusPill>
+                              </td>
+                              <td>
+                                <StatusPill tone={issSt.tone}>{issSt.label}</StatusPill>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </Table>
                   )}

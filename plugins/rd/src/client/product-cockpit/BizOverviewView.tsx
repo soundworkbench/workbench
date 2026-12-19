@@ -156,7 +156,7 @@ function DualTabTrendChart({
               className="ck-tab"
               onClick={() => setTab('delivery')}
             >
-              交付与质量趋势
+              交付与质量
             </button>
             <button
               type="button"
@@ -165,7 +165,7 @@ function DualTabTrendChart({
               className="ck-tab"
               onClick={() => setTab('hours')}
             >
-              工时投入趋势
+              工时投入
             </button>
           </div>
         </div>
@@ -336,10 +336,7 @@ function ProductLinesLifecycleChart({
           return (
             <div key={row.lineCode} className="ck-bar-row" data-testid={`ck-line-${row.lineCode}`}>
               <div className="ck-bar-head">
-                <span>
-                  <span className="ck-bar-code">{row.lineCode}/{row.abbreviation}</span>
-                  <strong>{row.lineName}</strong>
-                </span>
+                <strong>{row.lineName}</strong>
                 <span className="ck-m ck-num">共 {row.total} 款</span>
               </div>
               <div className="ck-stack" aria-label={`${row.lineName}共${row.total}款`}>
@@ -784,16 +781,28 @@ function Cockpit({
               ) : (
                 <ul className="ck-list-rows">
                   {topReviews.map((item) => (
-                    <li key={item.id} className="ck-list-item">
-                      <div className="ck-list-main">
-                        <span className="ck-list-title">{item.title}</span>
-                        <span className="ck-m">{item.projectName}{item.stage ? ` · ${item.stage}` : ''}</span>
-                      </div>
-                      {item.delayDays > 0 ? (
-                        <StatusPill tone="danger">{`延期 ${item.delayDays} 天`}</StatusPill>
-                      ) : (
-                        pill('info', item.status === 'doing' ? '进行中' : '待评审')
-                      )}
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="ck-list-item"
+                        data-testid={`ck-review-item-${item.id}`}
+                        style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                        onClick={() =>
+                          onNavigatePath?.(
+                            `/rd/ipd/reviews?q=${encodeURIComponent(item.projectName || item.title)}`,
+                          )
+                        }
+                      >
+                        <div className="ck-list-main">
+                          <span className="ck-list-title">{item.title}</span>
+                          <span className="ck-m">{item.projectName}{item.stage ? ` · ${item.stage}` : ''}</span>
+                        </div>
+                        {item.delayDays > 0 ? (
+                          <StatusPill tone="danger">{`延期 ${item.delayDays} 天`}</StatusPill>
+                        ) : (
+                          pill('info', item.status === 'doing' ? '进行中' : '待评审')
+                        )}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -813,16 +822,26 @@ function Cockpit({
               ) : (
                 <ul className="ck-list-rows">
                   {topInsights.map((item) => (
-                    <li key={item.id} className="ck-list-item">
-                      <div className="ck-list-main">
-                        <span className="ck-list-title">{item.title}</span>
-                        <span className="ck-m">{item.productLine}</span>
-                      </div>
-                      {item.priority === 'P0' ? (
-                        <StatusPill tone="danger">P0</StatusPill>
-                      ) : (
-                        pill(item.priority === 'P1' ? 'warn' : 'info', item.priority)
-                      )}
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="ck-list-item"
+                        data-testid={`ck-insight-item-${item.id}`}
+                        style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                        onClick={() =>
+                          onNavigatePath?.(`/rd/insights?q=${encodeURIComponent(item.title)}`)
+                        }
+                      >
+                        <div className="ck-list-main">
+                          <span className="ck-list-title">{item.title}</span>
+                          <span className="ck-m">{item.productLine}</span>
+                        </div>
+                        {item.priority === 'P0' ? (
+                          <StatusPill tone="danger">P0</StatusPill>
+                        ) : (
+                          pill(item.priority === 'P1' ? 'warn' : 'info', item.priority)
+                        )}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -842,16 +861,30 @@ function Cockpit({
               ) : (
                 <ul className="ck-list-rows">
                   {topRisks.map((item) => (
-                    <li key={item.id} className="ck-list-item">
-                      <div className="ck-list-main">
-                        <span className="ck-list-title">{item.title}</span>
-                        <span className="ck-m">{item.meta}</span>
-                      </div>
-                      {item.level === 'high' ? (
-                        <StatusPill tone="danger">{item.category === 'cert' ? '合规高危' : '高风险'}</StatusPill>
-                      ) : (
-                        pill(item.level === 'medium' ? 'warn' : 'neutral', item.level === 'medium' ? '中风险' : '低风险')
-                      )}
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="ck-list-item"
+                        data-testid={`ck-risk-item-${item.id}`}
+                        style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                        onClick={() =>
+                          onNavigatePath?.(
+                            item.category === 'cert'
+                              ? '/rd/plm/quality?subTab=certs'
+                              : `/rd/ipd/risks?q=${encodeURIComponent(item.title)}`,
+                          )
+                        }
+                      >
+                        <div className="ck-list-main">
+                          <span className="ck-list-title">{item.title}</span>
+                          <span className="ck-m">{item.meta}</span>
+                        </div>
+                        {item.level === 'high' ? (
+                          <StatusPill tone="danger">{item.category === 'cert' ? '合规高危' : '高风险'}</StatusPill>
+                        ) : (
+                          pill(item.level === 'medium' ? 'warn' : 'neutral', item.level === 'medium' ? '中风险' : '低风险')
+                        )}
+                      </button>
                     </li>
                   ))}
                 </ul>

@@ -275,11 +275,11 @@ describe('Track 2B: product-cockpit (4-Layer BizOverviewView & DataGapPanel)', (
     expect(screen.getByTestId('kpi-quarter-release').textContent).toContain('8/13');
     expect(screen.getByTestId('kpi-quality-health').textContent).toContain('3');
 
-    // Layer 2: Dual-tab trend chart (交付与质量趋势 | 工时投入趋势) + IPD 5-stage funnel with drill-down
+    // Layer 2: Dual-tab trend chart (交付与质量 | 工时投入) + IPD 5-stage funnel with drill-down
     const trendCard = screen.getByTestId('ck-trend-card');
-    expect(within(trendCard).getByRole('tab', { name: '交付与质量趋势', selected: true })).toBeTruthy();
-    fireEvent.click(within(trendCard).getByRole('tab', { name: '工时投入趋势' }));
-    expect(within(trendCard).getByRole('tab', { name: '工时投入趋势', selected: true })).toBeTruthy();
+    expect(within(trendCard).getByRole('tab', { name: '交付与质量', selected: true })).toBeTruthy();
+    fireEvent.click(within(trendCard).getByRole('tab', { name: '工时投入' }));
+    expect(within(trendCard).getByRole('tab', { name: '工时投入', selected: true })).toBeTruthy();
 
     const funnel = screen.getByTestId('ck-ipd-funnel');
     expect(funnel.querySelectorAll('button.ck-funnel-row')).toHaveLength(5);
@@ -345,7 +345,7 @@ describe('Track 2B: product-cockpit (4-Layer BizOverviewView & DataGapPanel)', (
     const chart = screen.getByTestId('ck-trend-card');
     expect(chart.querySelector('svg.ck-chart-svg')).toBeNull();
     expect(within(chart).getByText('历史周数据积累中')).toBeTruthy();
-    fireEvent.click(within(chart).getByRole('tab', { name: '工时投入趋势' }));
+    fireEvent.click(within(chart).getByRole('tab', { name: '工时投入' }));
     expect(chart.querySelector('svg.ck-chart-svg')).toBeNull();
     expect(within(chart).getByText('历史周数据积累中')).toBeTruthy();
   });

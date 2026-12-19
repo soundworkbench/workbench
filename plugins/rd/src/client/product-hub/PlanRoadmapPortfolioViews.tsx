@@ -223,12 +223,14 @@ export const PlanRoadmapView: React.FC<PlanRoadmapViewProps> = ({
       if (existing) {
         existing.items.push(p);
       } else {
+        const canonical = resolveClientCanonicalLineCode(code, p.family_code, p.parent_line_name);
         groups.set(code, {
           lineCode: code,
-          lineName:
-            lineNameMap.get(code) ??
-            p.parent_line_name ??
-            (code === '__unassigned__' ? '未归属产品线' : code),
+          lineName: canonical
+            ? formatCanonicalLineLabel(canonical, lineNameMap.get(code) ?? p.parent_line_name)
+            : (lineNameMap.get(code) ??
+                p.parent_line_name ??
+                (code === '__unassigned__' ? '未归属产品线' : code)),
           items: [p],
         });
       }
@@ -322,12 +324,7 @@ export const PlanRoadmapView: React.FC<PlanRoadmapViewProps> = ({
                     className="rd-ph-line-header"
                     style={{ cursor: 'default', borderTop: '1px solid var(--border)' }}
                   >
-                    <span>
-                      {group.lineName}{' '}
-                      {group.lineCode !== '__unassigned__' && (
-                        <span className="rd-ph-code-mono">{group.lineCode}</span>
-                      )}
-                    </span>
+                    <span>{group.lineName}</span>
                     <StatusPill tone="info">{group.items.length} 款产品</StatusPill>
                   </div>
                   {group.items.map((product) => {
@@ -741,9 +738,6 @@ const PlanPortfolioViewContent: React.FC<PlanPortfolioViewProps> = ({
                             </Button>
                           )}
                         </div>
-                        {row.lineCode !== '__unassigned__' && (
-                          <div className="rd-ph-code-mono">{row.lineCode}</div>
-                        )}
                       </td>
                       <td>
                         <div className="rd-ph-meta-chips">

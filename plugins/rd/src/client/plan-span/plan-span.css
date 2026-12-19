@@ -384,7 +384,7 @@
 }
 
 .rd-span-recommendation {
-  border-left: 2px solid var(--primary);
+  border: 1px solid var(--border);
   background: var(--muted);
   border-radius: var(--radius-sm);
   padding: 9px 12px;

@@ -133,10 +133,10 @@ export function CaseReview({ api, items, apiClient, onOpenProjectReview }: Panel
             <td role="rowheader" style={{ fontWeight: 500 }}><div className="rd-cell-clamp-2" title={`${item.project_code} · ${item.title}`}>{item.project_code} · {item.title}</div></td>
             <td>{BIZ_STATUS_LABELS[item.status]?.label}</td>
             <td><StatusPill tone={gate?.status === 'blocked' ? 'danger' : 'neutral'}>{gate ? gateLabels[gate.status] : '未关联评审节点'}</StatusPill></td>
-            <td>{linked ? <Button variant="outline" disabled={!onOpenProjectReview}
+            <td>{linked ? <Button variant="outline" size="sm" disabled={!onOpenProjectReview}
               onClick={() => onOpenProjectReview?.(linked, gate?.nodeKey)}>{gate ? '打开 CDCP 评审' : '查看项目'}</Button>
               : item.project_id ? '已有项目关联' : capabilities.canWriteWorkbench ?
-                <Button style={primaryBtnStyle()} onClick={() => setCreating(item)}>创建研发项目</Button> : '待立项'}</td>
+                <Button variant="outline" size="sm" onClick={() => setCreating(item)}>创建研发项目</Button> : '待立项'}</td>
           </tr>;
         })}</tbody>
       </Table>

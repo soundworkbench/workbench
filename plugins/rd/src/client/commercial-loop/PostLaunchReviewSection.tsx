@@ -89,10 +89,10 @@ const COMPLETENESS_PILL = {
 };
 
 const GAP_METRICS = [
-  { value: 'actual_net_revenue_k', label: '单品净营收 (actual_net_revenue_k)' },
-  { value: 'actual_gross_margin_pct', label: '实际毛利率 (actual_gross_margin_pct)' },
-  { value: 'actual_units', label: '90天销量 (actual_units)' },
-  { value: 'actual_arr_k', label: '订阅 ARR (actual_arr_k)' },
+  { value: 'actual_net_revenue_k', label: '单品净营收' },
+  { value: 'actual_gross_margin_pct', label: '实际毛利率' },
+  { value: 'actual_units', label: '90天销量' },
+  { value: 'actual_arr_k', label: '订阅 ARR' },
 ];
 
 function parseOptionalNumeric(raw: string): number | null {
@@ -200,7 +200,9 @@ export const PostLaunchReviewSection: React.FC<PostLaunchReviewSectionProps> = (
         metric_key: gapMetricKey,
         target_value: rec.planned_revenue_k,
         actual_value: rec.actual_net_revenue_k ?? rec.actual_revenue_k,
-        gap_summary: gapSummary.trim() || `复盘 #${rec.id} 指标 ${gapMetricKey} 偏差纠偏`,
+        gap_summary:
+          gapSummary.trim() ||
+          `复盘 #${rec.id} 指标「${GAP_METRICS.find((m) => m.value === gapMetricKey)?.label ?? gapMetricKey}」偏差纠偏`,
         assignee_user_id: gapAssigneeId.trim(),
         project_id: String(rec.project_id),
         priority: 'P1',

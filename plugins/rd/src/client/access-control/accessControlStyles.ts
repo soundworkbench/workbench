@@ -67,12 +67,18 @@ export const segmentedBarStyle: React.CSSProperties = {
 
 export function segmentBtnStyle(active: boolean): React.CSSProperties {
   return {
-    padding: '7px 14px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '30px',
+    padding: '6px 14px',
+    lineHeight: 1.2,
     borderRadius: '7px',
     border: 'none',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: active ? 600 : 500,
+    whiteSpace: 'nowrap',
     backgroundColor: active ? AC_TOKENS.primarySoft : 'transparent',
     color: active ? AC_TOKENS.textPrimary : AC_TOKENS.textSecondary,
   };

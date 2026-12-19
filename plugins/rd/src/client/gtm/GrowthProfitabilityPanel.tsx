@@ -40,6 +40,37 @@ function formatPct(v: number, signed = false): string {
   return `${prefix}${v.toFixed(1)}%`;
 }
 
+const ASSUMPTION_KEY_META: Record<string, { label: string; isPct?: boolean; signed?: boolean }> = {
+  price_delta_pct: { label: '售价调整', isPct: true, signed: true },
+  bom_cost_delta_pct: { label: 'BOM 成本变动', isPct: true, signed: true },
+  volume_delta_pct: { label: '销量弹性', isPct: true, signed: true },
+  target_sub_conversion_pct: { label: '目标订阅转化率', isPct: true },
+  discount_rate_pct: { label: '折现率', isPct: true },
+  channel_cost_delta_pct: { label: '渠道费用变动', isPct: true, signed: true },
+};
+
+function formatAssumptionEntries(
+  raw: unknown,
+): Array<{ key: string; label: string; value: string }> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const entries: Array<{ key: string; label: string; value: string }> = [];
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === null || v === undefined || String(v).trim() === '') continue;
+    const meta = ASSUMPTION_KEY_META[k];
+    const label = meta?.label ?? k.replace(/_/g, ' ');
+    let displayValue: string;
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      displayValue = meta?.isPct ? formatPct(v, meta.signed) : String(v);
+    } else if (typeof v === 'boolean') {
+      displayValue = v ? '是' : '否';
+    } else {
+      displayValue = String(v);
+    }
+    entries.push({ key: k, label, value: displayValue });
+  }
+  return entries;
+}
+
 export const GrowthProfitabilityPanel: React.FC<GrowthProfitabilityPanelProps> = ({
   api,
   canWrite = false,
@@ -439,15 +470,27 @@ export const GrowthProfitabilityPanel: React.FC<GrowthProfitabilityPanelProps> =
                     {' · '}
                     推演毛利率：{simMargin !== null ? formatPct(simMargin) : <StatusPill tone="neutral">未接入</StatusPill>}
                   </div>
-                  <div className="sw-growth-kpi-meta">
-                    假设参数：
-                    {sim.assumptions_json && typeof sim.assumptions_json === 'object'
-                      ? Object.entries(sim.assumptions_json as Record<string, unknown>)
-                          .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
-                          .map(([k, v]) => `${k}: ${String(v)}`)
-                          .join(' · ') || '默认假设'
-                      : '默认假设'}
-                  </div>
+                  {(() => {
+                    const assumptionItems = formatAssumptionEntries(sim.assumptions_json);
+                    if (assumptionItems.length === 0) {
+                      return <div className="sw-growth-kpi-meta">假设参数：默认假设</div>;
+                    }
+                    return (
+                      <div
+                        className="sw-growth-kpi-meta"
+                        data-growth-sim-assumptions={sim.id}
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center' }}
+                      >
+                        <span>假设参数：</span>
+                        {assumptionItems.map((item) => (
+                          <span key={item.key} style={{ display: 'inline-flex', gap: 4 }}>
+                            <span>{item.label}</span>
+                            <strong>{item.value}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </article>
               );
             })}

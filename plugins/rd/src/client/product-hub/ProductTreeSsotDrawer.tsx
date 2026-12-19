@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Button } from '@soundworkbench/workbench-kit/patterns';
-import { Archive, X } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import {
   PRODUCT_LIFECYCLE_STAGES,
   type ProductLifecycleStage,
 } from '../../shared/product-workbench/types';
 import { errorText } from '../api/feedback';
-import { Overlay } from '../ui/Overlay';
+import { DetailSheet } from '../components/DetailSheet';
 import { RdSelect } from '../ui/RdSelect';
 import {
   CANONICAL_PRODUCT_LINES,
@@ -165,8 +165,8 @@ export const ProductTreeSsotDrawer: React.FC<ProductTreeSsotDrawerProps> = ({
     ];
   }, [series, prodLineCode, prodFamilyCode]);
 
-  const handleFamilySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleFamilySubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!famCode.trim() || !famName.trim()) {
       setError('产品类编码和名称为必填项。');
       return;
@@ -219,8 +219,8 @@ export const ProductTreeSsotDrawer: React.FC<ProductTreeSsotDrawerProps> = ({
     }
   };
 
-  const handleSeriesSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSeriesSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!serFamilyCode.trim() || !serKey.trim() || !serName.trim()) {
       setError('归属产品类、系列编码和系列名称为必填项。');
       return;
@@ -277,8 +277,8 @@ export const ProductTreeSsotDrawer: React.FC<ProductTreeSsotDrawerProps> = ({
     }
   };
 
-  const handleProductSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleProductSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!initialProduct) return;
     if (!prodName.trim()) {
       setError('产品名称不能为空。');
@@ -346,346 +346,355 @@ export const ProductTreeSsotDrawer: React.FC<ProductTreeSsotDrawerProps> = ({
           : '新建产品系列节点'
         : `维护产品元数据（${initialProduct?.product_code ?? ''}）`;
 
+  const swapKey =
+    activeKind === 'family'
+      ? `ssot-family:${initialFamily?.family_code ?? 'new'}`
+      : activeKind === 'series'
+        ? `ssot-series:${initialSeries?.series_key ?? 'new'}`
+        : `ssot-product:${initialProduct?.product_code ?? 'edit'}`;
+
   return (
-    <Overlay
-      aria-label={titleText}
-      className="rd-ph-drawer-backdrop"
-      dismissOnBackdrop
+    <DetailSheet
+      open
+      swapKey={swapKey}
+      title={titleText}
+      subtitle="4 级权威目录（产品线 → 产品类 → 系列 → 产品型号）受控维护，写入自动记录审计日志。"
+      width={520}
       onRequestClose={() => !busy && onClose()}
-    >
-      <div className="rd-ph-drawer" data-product-ssot-drawer={activeKind}>
-        <div className="rd-ph-card-head">
-          <div>
-            <h3 className="rd-ph-card-title">{titleText}</h3>
-            <div className="rd-ph-card-sub">
-              4 级权威目录（L1–L5 产品线 → 产品类 → 系列 → 产品型号）受控维护，写入自动记录审计日志。
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="关闭抽屉"
-            disabled={busy}
-            onClick={onClose}
-          >
-            <X size={15} aria-hidden="true" />
-          </Button>
-        </div>
-
-        {target.kind !== 'product' && !initialFamily && !initialSeries && (
-          <div className="rd-ph-meta-chips" role="group" aria-label="目录节点层级">
-            <Button
-              type="button"
-              size="sm"
-              variant={activeKind === 'family' ? 'default' : 'outline'}
-              onClick={() => {
-                setError(null);
-                setActiveKind('family');
-              }}
-            >
-              产品类（L2）
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={activeKind === 'series' ? 'default' : 'outline'}
-              onClick={() => {
-                setError(null);
-                setActiveKind('series');
-              }}
-            >
-              产品系列（L3）
-            </Button>
-          </div>
-        )}
-
-        {error && (
-          <div className="rd-ph-error-box" role="alert">
-            {error}
-          </div>
-        )}
-
-        {activeKind === 'family' && (
-          <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={handleFamilySubmit}>
-            <label className="rd-ph-field">
-              <span>归属权威产品线（L1–L5）*</span>
-              <RdSelect
-                aria-label="归属权威产品线"
-                value={famLineCode}
-                onValueChange={setFamLineCode}
-                options={LINE_SELECT_OPTIONS}
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>产品类编码 *</span>
-              <input
-                className="rd-ph-input"
-                aria-label="产品类编码"
-                placeholder="例如 EL.1 / IM.2 / DA.1"
-                value={famCode}
-                onChange={(e) => setFamCode(e.target.value)}
-                disabled={Boolean(initialFamily)}
-                required
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>产品类名称 *</span>
-              <input
-                className="rd-ph-input"
-                aria-label="产品类名称"
-                placeholder="例如 声学成像仪"
-                value={famName}
-                onChange={(e) => setFamName(e.target.value)}
-                required
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>说明备注</span>
-              <textarea
-                className="rd-ph-textarea"
-                aria-label="产品类备注"
-                value={famNote}
-                onChange={(e) => setFamNote(e.target.value)}
-              />
-            </label>
-            <div className="rd-ph-form-actions">
-              {initialFamily && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  data-archive-family-node="true"
-                  onClick={() => void handleFamilyArchive()}
-                >
-                  <Archive size={13} aria-hidden="true" />
-                  <span>归档产品类</span>
-                </Button>
-              )}
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-                取消
-              </Button>
-              <Button type="submit" disabled={busy} data-submit-family-node="true">
-                {busy ? '保存中…' : '保存产品类'}
-              </Button>
-            </div>
-          </form>
-        )}
-
-        {activeKind === 'series' && (
-          <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={handleSeriesSubmit}>
-            <label className="rd-ph-field">
-              <span>归属权威产品线（L1–L5）*</span>
-              <RdSelect
-                aria-label="系列归属产品线"
-                value={serLineCode}
-                onValueChange={(next) => {
-                  setSerLineCode(next);
-                  setSerFamilyCode('');
+      body={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-product-ssot-drawer={activeKind}>
+          {target.kind !== 'product' && !initialFamily && !initialSeries && (
+            <div className="rd-ph-meta-chips" role="group" aria-label="目录节点层级">
+              <Button
+                type="button"
+                size="sm"
+                variant={activeKind === 'family' ? 'default' : 'outline'}
+                onClick={() => {
+                  setError(null);
+                  setActiveKind('family');
                 }}
-                options={LINE_SELECT_OPTIONS}
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>归属产品类 *</span>
-              {families.length > 0 ? (
+              >
+                产品类
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={activeKind === 'series' ? 'default' : 'outline'}
+                onClick={() => {
+                  setError(null);
+                  setActiveKind('series');
+                }}
+              >
+                产品系列
+              </Button>
+            </div>
+          )}
+
+          {error && (
+            <div className="rd-ph-error-box" role="alert">
+              {error}
+            </div>
+          )}
+
+          {activeKind === 'family' && (
+            <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={(e) => void handleFamilySubmit(e)}>
+              <label className="rd-ph-field">
+                <span>归属权威产品线 *</span>
                 <RdSelect
-                  aria-label="系列归属产品类"
-                  value={serFamilyCode}
-                  onValueChange={setSerFamilyCode}
-                  options={seriesFamilyOptions}
+                  aria-label="归属权威产品线"
+                  value={famLineCode}
+                  onValueChange={setFamLineCode}
+                  options={LINE_SELECT_OPTIONS}
                 />
-              ) : (
+              </label>
+              <label className="rd-ph-field">
+                <span>产品类编码 *</span>
                 <input
                   className="rd-ph-input"
-                  aria-label="系列归属产品类"
-                  placeholder="例如 IM.1"
-                  value={serFamilyCode}
-                  onChange={(e) => setSerFamilyCode(e.target.value)}
+                  aria-label="产品类编码"
+                  placeholder="例如 EL.1 / IM.2 / DA.1"
+                  value={famCode}
+                  onChange={(e) => setFamCode(e.target.value)}
+                  disabled={Boolean(initialFamily)}
                   required
                 />
-              )}
-            </label>
-            <label className="rd-ph-field">
-              <span>系列标识 *</span>
-              <input
-                className="rd-ph-input"
-                aria-label="系列标识"
-                placeholder="例如 SER-IM-HANDHELD"
-                value={serKey}
-                onChange={(e) => setSerKey(e.target.value)}
-                disabled={Boolean(initialSeries)}
-                required
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>系列名称 *</span>
-              <input
-                className="rd-ph-input"
-                aria-label="系列名称"
-                placeholder="例如 手持巡检系列"
-                value={serName}
-                onChange={(e) => setSerName(e.target.value)}
-                required
-              />
-            </label>
-            <label className="rd-ph-meta-chips" style={{ fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={serInResearch}
-                onChange={(e) => setSerInResearch(e.target.checked)}
-              />
-              <span>标记为在研系列</span>
-            </label>
-            <label className="rd-ph-field">
-              <span>说明备注</span>
-              <textarea
-                className="rd-ph-textarea"
-                aria-label="系列备注"
-                value={serNote}
-                onChange={(e) => setSerNote(e.target.value)}
-              />
-            </label>
-            <div className="rd-ph-form-actions">
-              {initialSeries && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  data-archive-series-node="true"
-                  onClick={() => void handleSeriesArchive()}
-                >
-                  <Archive size={13} aria-hidden="true" />
-                  <span>归档系列</span>
-                </Button>
-              )}
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-                取消
-              </Button>
-              <Button type="submit" disabled={busy} data-submit-series-node="true">
-                {busy ? '保存中…' : '保存系列'}
-              </Button>
-            </div>
-          </form>
-        )}
-
-        {activeKind === 'product' && initialProduct && (
-          <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={handleProductSubmit}>
-            <label className="rd-ph-field">
-              <span>产品名称 *</span>
-              <input
-                className="rd-ph-input"
-                aria-label="编辑产品名称"
-                value={prodName}
-                onChange={(e) => setProdName(e.target.value)}
-                required
-              />
-            </label>
-            <div className="rd-ph-form-grid">
-              <label className="rd-ph-field">
-                <span>权威产品线（L1–L5）</span>
-                <RdSelect
-                  aria-label="编辑产品线"
-                  value={prodLineCode}
-                  onValueChange={(next) => {
-                    setProdLineCode(next);
-                    setProdFamilyCode('');
-                    setProdSeriesKey('');
-                  }}
-                  options={[{ value: '', label: '待归属候选' }, ...LINE_SELECT_OPTIONS]}
-                />
               </label>
               <label className="rd-ph-field">
-                <span>归属产品类</span>
-                <RdSelect
-                  aria-label="编辑产品类"
-                  value={prodFamilyCode}
-                  onValueChange={(next) => {
-                    setProdFamilyCode(next);
-                    setProdSeriesKey('');
-                  }}
-                  options={productFamilyOptions}
-                />
-              </label>
-              <label className="rd-ph-field">
-                <span>归属系列（可选）</span>
-                <RdSelect
-                  aria-label="编辑系列"
-                  value={prodSeriesKey}
-                  onValueChange={setProdSeriesKey}
-                  options={productSeriesOptions}
-                />
-              </label>
-              <label className="rd-ph-field">
-                <span>生命周期</span>
-                <RdSelect
-                  aria-label="编辑生命周期"
-                  value={prodStage}
-                  onValueChange={(next) => setProdStage(next as ProductLifecycleStage)}
-                  options={PRODUCT_LIFECYCLE_STAGES.map((st) => ({
-                    value: st,
-                    label: LIFECYCLE_STAGE_LABELS[st].label,
-                  }))}
-                />
-              </label>
-              <label className="rd-ph-field">
-                <span>成熟度（M1–M4）</span>
-                <RdSelect
-                  aria-label="编辑成熟度"
-                  value={prodMaturity}
-                  onValueChange={setProdMaturity}
-                  options={MATURITY_OPTIONS}
-                />
-              </label>
-              <label className="rd-ph-field">
-                <span>主 SAP 料号</span>
+                <span>产品类名称 *</span>
                 <input
                   className="rd-ph-input"
-                  aria-label="编辑主 SAP 料号"
-                  value={prodSap}
-                  onChange={(e) => setProdSap(e.target.value)}
+                  aria-label="产品类名称"
+                  placeholder="例如 声学成像仪"
+                  value={famName}
+                  onChange={(e) => setFamName(e.target.value)}
+                  required
                 />
               </label>
-            </div>
-            <label className="rd-ph-field">
-              <span>产品标签（用逗号分隔）</span>
-              <input
-                className="rd-ph-input"
-                aria-label="产品标签"
-                placeholder="例如 防爆, IP67, 工业巡检"
-                value={prodTagsText}
-                onChange={(e) => setProdTagsText(e.target.value)}
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>规格摘要 / 备注</span>
-              <textarea
-                className="rd-ph-textarea"
-                aria-label="规格摘要备注"
-                value={prodNote}
-                onChange={(e) => setProdNote(e.target.value)}
-              />
-            </label>
-            <label className="rd-ph-field">
-              <span>负责角色</span>
-              <input
-                className="rd-ph-input"
-                aria-label="编辑负责角色"
-                value={prodOwnerRole}
-                onChange={(e) => setProdOwnerRole(e.target.value)}
-              />
-            </label>
-            <div className="rd-ph-form-actions">
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-                取消
-              </Button>
-              <Button type="submit" disabled={busy} data-submit-product-edit="true">
-                {busy ? '保存中…' : '保存变更'}
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-    </Overlay>
+              <label className="rd-ph-field">
+                <span>说明备注</span>
+                <textarea
+                  className="rd-ph-textarea"
+                  aria-label="产品类备注"
+                  value={famNote}
+                  onChange={(e) => setFamNote(e.target.value)}
+                />
+              </label>
+            </form>
+          )}
+
+          {activeKind === 'series' && (
+            <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={(e) => void handleSeriesSubmit(e)}>
+              <label className="rd-ph-field">
+                <span>归属权威产品线 *</span>
+                <RdSelect
+                  aria-label="系列归属产品线"
+                  value={serLineCode}
+                  onValueChange={(next) => {
+                    setSerLineCode(next);
+                    setSerFamilyCode('');
+                  }}
+                  options={LINE_SELECT_OPTIONS}
+                />
+              </label>
+              <label className="rd-ph-field">
+                <span>归属产品类 *</span>
+                {families.length > 0 ? (
+                  <RdSelect
+                    aria-label="系列归属产品类"
+                    value={serFamilyCode}
+                    onValueChange={setSerFamilyCode}
+                    options={seriesFamilyOptions}
+                  />
+                ) : (
+                  <input
+                    className="rd-ph-input"
+                    aria-label="系列归属产品类"
+                    placeholder="例如 IM.1"
+                    value={serFamilyCode}
+                    onChange={(e) => setSerFamilyCode(e.target.value)}
+                    required
+                  />
+                )}
+              </label>
+              <label className="rd-ph-field">
+                <span>系列标识 *</span>
+                <input
+                  className="rd-ph-input"
+                  aria-label="系列标识"
+                  placeholder="例如 SER-IM-HANDHELD"
+                  value={serKey}
+                  onChange={(e) => setSerKey(e.target.value)}
+                  disabled={Boolean(initialSeries)}
+                  required
+                />
+              </label>
+              <label className="rd-ph-field">
+                <span>系列名称 *</span>
+                <input
+                  className="rd-ph-input"
+                  aria-label="系列名称"
+                  placeholder="例如 手持巡检系列"
+                  value={serName}
+                  onChange={(e) => setSerName(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="rd-ph-meta-chips" style={{ fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={serInResearch}
+                  onChange={(e) => setSerInResearch(e.target.checked)}
+                />
+                <span>标记为在研系列</span>
+              </label>
+              <label className="rd-ph-field">
+                <span>说明备注</span>
+                <textarea
+                  className="rd-ph-textarea"
+                  aria-label="系列备注"
+                  value={serNote}
+                  onChange={(e) => setSerNote(e.target.value)}
+                />
+              </label>
+            </form>
+          )}
+
+          {activeKind === 'product' && initialProduct && (
+            <form className="rd-ph-tree-children" style={{ gap: 12 }} onSubmit={(e) => void handleProductSubmit(e)}>
+              <label className="rd-ph-field">
+                <span>产品名称 *</span>
+                <input
+                  className="rd-ph-input"
+                  aria-label="编辑产品名称"
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  required
+                />
+              </label>
+              <div className="rd-ph-form-grid">
+                <label className="rd-ph-field">
+                  <span>权威产品线</span>
+                  <RdSelect
+                    aria-label="编辑产品线"
+                    value={prodLineCode}
+                    onValueChange={(next) => {
+                      setProdLineCode(next);
+                      setProdFamilyCode('');
+                      setProdSeriesKey('');
+                    }}
+                    options={[{ value: '', label: '待归属候选' }, ...LINE_SELECT_OPTIONS]}
+                  />
+                </label>
+                <label className="rd-ph-field">
+                  <span>归属产品类</span>
+                  <RdSelect
+                    aria-label="编辑产品类"
+                    value={prodFamilyCode}
+                    onValueChange={(next) => {
+                      setProdFamilyCode(next);
+                      setProdSeriesKey('');
+                    }}
+                    options={productFamilyOptions}
+                  />
+                </label>
+                <label className="rd-ph-field">
+                  <span>归属系列（可选）</span>
+                  <RdSelect
+                    aria-label="编辑系列"
+                    value={prodSeriesKey}
+                    onValueChange={setProdSeriesKey}
+                    options={productSeriesOptions}
+                  />
+                </label>
+                <label className="rd-ph-field">
+                  <span>生命周期</span>
+                  <RdSelect
+                    aria-label="编辑生命周期"
+                    value={prodStage}
+                    onValueChange={(next) => setProdStage(next as ProductLifecycleStage)}
+                    options={PRODUCT_LIFECYCLE_STAGES.map((st) => ({
+                      value: st,
+                      label: LIFECYCLE_STAGE_LABELS[st].label,
+                    }))}
+                  />
+                </label>
+                <label className="rd-ph-field">
+                  <span>成熟度（M1–M4）</span>
+                  <RdSelect
+                    aria-label="编辑成熟度"
+                    value={prodMaturity}
+                    onValueChange={setProdMaturity}
+                    options={MATURITY_OPTIONS}
+                  />
+                </label>
+                <label className="rd-ph-field">
+                  <span>主 SAP 料号</span>
+                  <input
+                    className="rd-ph-input"
+                    aria-label="编辑主 SAP 料号"
+                    value={prodSap}
+                    onChange={(e) => setProdSap(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="rd-ph-field">
+                <span>产品标签（用逗号分隔）</span>
+                <input
+                  className="rd-ph-input"
+                  aria-label="产品标签"
+                  placeholder="例如 防爆, IP67, 工业巡检"
+                  value={prodTagsText}
+                  onChange={(e) => setProdTagsText(e.target.value)}
+                />
+              </label>
+              <label className="rd-ph-field">
+                <span>规格摘要 / 备注</span>
+                <textarea
+                  className="rd-ph-textarea"
+                  aria-label="规格摘要备注"
+                  value={prodNote}
+                  onChange={(e) => setProdNote(e.target.value)}
+                />
+              </label>
+              <label className="rd-ph-field">
+                <span>负责角色</span>
+                <input
+                  className="rd-ph-input"
+                  aria-label="编辑负责角色"
+                  value={prodOwnerRole}
+                  onChange={(e) => setProdOwnerRole(e.target.value)}
+                />
+              </label>
+            </form>
+          )}
+        </div>
+      }
+      footer={
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, width: '100%' }}>
+          {activeKind === 'family' && initialFamily && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              data-archive-family-node="true"
+              onClick={() => void handleFamilyArchive()}
+            >
+              <Archive size={13} aria-hidden="true" />
+              <span>归档产品类</span>
+            </Button>
+          )}
+          {activeKind === 'series' && initialSeries && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              data-archive-series-node="true"
+              onClick={() => void handleSeriesArchive()}
+            >
+              <Archive size={13} aria-hidden="true" />
+              <span>归档系列</span>
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+            取消
+          </Button>
+          {activeKind === 'family' && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              data-submit-family-node="true"
+              onClick={() => void handleFamilySubmit()}
+            >
+              {busy ? '保存中…' : '保存产品类'}
+            </Button>
+          )}
+          {activeKind === 'series' && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              data-submit-series-node="true"
+              onClick={() => void handleSeriesSubmit()}
+            >
+              {busy ? '保存中…' : '保存系列'}
+            </Button>
+          )}
+          {activeKind === 'product' && initialProduct && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              data-submit-product-edit="true"
+              onClick={() => void handleProductSubmit()}
+            >
+              {busy ? '保存中…' : '保存变更'}
+            </Button>
+          )}
+        </div>
+      }
+    />
   );
 };

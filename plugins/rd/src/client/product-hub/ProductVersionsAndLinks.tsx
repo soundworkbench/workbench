@@ -26,6 +26,7 @@ import {
   type UnlinkedProjectSummary,
 } from '../../shared/product-workbench/types';
 import { errorText } from '../api/feedback';
+import { DetailSheet } from '../components/DetailSheet';
 import { Overlay } from '../ui/Overlay';
 import { RdSelect } from '../ui/RdSelect';
 import {
@@ -429,6 +430,25 @@ export const ProductVersionsLedger: React.FC<ProductVersionsLedgerProps> = ({
   );
 };
 
+const PROJECT_STATUS_ZH: Record<string, string> = {
+  active: '进行中',
+  in_progress: '进行中',
+  doing: '进行中',
+  on_track: '正常',
+  normal: '正常',
+  delayed: '延期',
+  overdue: '延期',
+  blocked: '受阻',
+  at_risk: '风险',
+  paused: '已暂停',
+  on_hold: '已暂停',
+  done: '已完成',
+  completed: '已完成',
+  closed: '已关闭',
+  archived: '已归档',
+  cancelled: '已取消',
+};
+
 export interface ProductProjectLinksSectionProps {
   productId: number | null;
   productName: string;
@@ -487,8 +507,8 @@ export const ProductProjectLinksSection: React.FC<ProductProjectLinksSectionProp
     setDrawerOpen(true);
   };
 
-  const handleBindSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleBindSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (productId === null) {
       setFormError('当前产品尚未建立研发主档记录，无法创建显式项目绑定。');
       return;
@@ -624,7 +644,9 @@ export const ProductProjectLinksSection: React.FC<ProductProjectLinksSectionProp
                     {proj ? (
                       <div className="rd-ph-meta-chips">
                         <StatusPill tone="neutral">{proj.stage || '待定阶段'}</StatusPill>
-                        <span className="rd-ph-card-sub">{proj.status || '正常'}</span>
+                        <span className="rd-ph-card-sub">
+                          {PROJECT_STATUS_ZH[(proj.status || '').toLowerCase()] ?? (proj.status || '正常')}
+                        </span>
                       </div>
                     ) : (
                       <StatusPill tone="neutral">外部引用</StatusPill>
@@ -657,31 +679,18 @@ export const ProductProjectLinksSection: React.FC<ProductProjectLinksSectionProp
         </Table>
       )}
 
-      {drawerOpen && (
-        <Overlay
-          drawer
-          aria-label="绑定研发项目"
-          className="rd-ph-drawer-backdrop"
-          dismissOnBackdrop
-          onRequestClose={() => !submitting && setDrawerOpen(false)}
-        >
-          <form className="rd-ph-drawer" onSubmit={handleBindSubmit}>
-            <div className="rd-ph-card-head">
-              <div>
-                <h3 className="rd-ph-card-title">显式绑定研发项目（N:M 治理）</h3>
-                <div className="rd-ph-card-sub">目标产品：{productName}</div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label="关闭抽屉"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <X size={15} aria-hidden="true" />
-              </Button>
-            </div>
-
+      <DetailSheet
+        open={drawerOpen}
+        swapKey={drawerOpen ? `bind-project:${productId ?? 'none'}` : 'bind-project:closed'}
+        title="显式绑定研发项目（N:M 治理）"
+        subtitle={`目标产品：${productName}`}
+        width={500}
+        onRequestClose={() => !submitting && setDrawerOpen(false)}
+        body={
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            onSubmit={(e) => void handleBindSubmit(e)}
+          >
             {formError && (
               <div className="rd-ph-error-box" role="alert">
                 {formError}
@@ -704,7 +713,7 @@ export const ProductProjectLinksSection: React.FC<ProductProjectLinksSectionProp
             )}
 
             <label className="rd-ph-field">
-              <span>或显式输入项目编号 work_item_id（支持 N:M 跨产品平台项目）</span>
+              <span>或显式输入项目编号（支持 N:M 跨产品平台项目）</span>
               <input
                 className="rd-ph-input"
                 aria-label="显式输入项目编号"
@@ -768,23 +777,31 @@ export const ProductProjectLinksSection: React.FC<ProductProjectLinksSectionProp
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
-
-            <div className="rd-ph-form-actions">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => setDrawerOpen(false)}
-              >
-                取消
-              </Button>
-              <Button type="submit" disabled={submitting} data-submit-project-link="true">
-                {submitting ? '绑定中…' : '确认显式绑定'}
-              </Button>
-            </div>
           </form>
-        </Overlay>
-      )}
+        }
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, width: '100%' }}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={() => setDrawerOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={submitting}
+              data-submit-project-link="true"
+              onClick={() => void handleBindSubmit()}
+            >
+              {submitting ? '绑定中…' : '确认显式绑定'}
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 };
