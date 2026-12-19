@@ -75,7 +75,7 @@ export function projectWorkbenchCases() {
     expect(container.textContent).not.toContain('飞书只读同步任务');
   });
 
-  it('renders ScheduleView (排期) 6-week heatmap, opens member/week detail drawer, and switches to 基线与产能预算', async () => {
+  it('renders ScheduleView (排期) 6-week heatmap, opens member/week detail drawer, and switches to 产能基线 with <=5-char tabs', async () => {
     const weeklyLoad: IpdScheduleWeeklyLoadResponse = {
       startDate: '2031-04-07',
       groupBy: 'member',
@@ -149,7 +149,13 @@ export function projectWorkbenchCases() {
     expect(drawer.textContent).toContain('TSK-101');
     expect(drawer.textContent).toContain('阵列降噪算法联调');
 
-    fireEvent.click(screen.getByRole('tab', { name: '基线与产能预算' }));
+    const scheduleTabs = Array.from(container.querySelectorAll('[role="tab"]'), (el) => el.textContent?.trim() ?? '');
+    expect(scheduleTabs.length).toBeGreaterThanOrEqual(2);
+    for (const label of scheduleTabs) {
+      expect(label.length).toBeLessThanOrEqual(5);
+    }
+
+    fireEvent.click(screen.getByRole('tab', { name: '产能基线' }));
     expect(await screen.findByTestId('capacity-baseline-panel')).toBeTruthy();
   });
 
@@ -234,7 +240,14 @@ export function projectWorkbenchCases() {
 
     const jumpBtn = container.querySelector<HTMLButtonElement>('[data-open-review-detail="PRJ-A:gate_dev"]')!;
     fireEvent.click(jumpBtn);
+    expect(onOpenProjectReview).toHaveBeenCalledTimes(1);
     expect(onOpenProjectReview).toHaveBeenCalledWith('PRJ-A', 'gate_dev');
+
+    const flowRow = container.querySelector<HTMLTableRowElement>('[data-review-flow-row="PRJ-A:gate_dev"]')!;
+    expect(flowRow.getAttribute('data-clickable')).toBe('true');
+    fireEvent.click(flowRow);
+    expect(onOpenProjectReview).toHaveBeenCalledTimes(2);
+    expect(onOpenProjectReview).toHaveBeenLastCalledWith('PRJ-A', 'gate_dev');
 
     fireEvent.click(screen.getByRole('tab', { name: '评审要素' }));
     expect(container.textContent).toContain('市场需求包');

@@ -48,6 +48,7 @@ import {
   updateIpdRequirementApi,
 } from './ipdOpsApi';
 import { LedgerFooter, useIpdWave2bStyles } from './ipdWave2bStyles';
+import { computeOutlineNumbers, computeTreeGuides, TreeGuidesOverlay } from './TaskWbsTable';
 import {
   INPUT_STYLE,
   IPD_OPS_TOKENS,
@@ -134,6 +135,7 @@ export function RequirementsView({
   const [projectFilter, setProjectFilter] = useState<string[]>(projectId ? [projectId] : []);
   const [collapsedIds, setCollapsedIds] = useState<Set<number>>(() => new Set());
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
+  const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<IpdRequirementRecord | null>(null);
@@ -233,6 +235,15 @@ export function RequirementsView({
     }
     return out;
   }, [pagedRoots, collapsedIds]);
+
+  const outlineNos = useMemo(
+    () => computeOutlineNumbers(visibleFlat.map((r) => r.depth)),
+    [visibleFlat],
+  );
+  const guideInfos = useMemo(
+    () => computeTreeGuides(visibleFlat.map((r) => ({ depth: r.depth, rowKey: String(r.item.id) }))),
+    [visibleFlat],
+  );
 
   const hasActiveFilters = Boolean(
     query.trim() || layerFilter.length || sourceFilter.length || priorityFilter.length || statusFilter.length || (!projectId && projectFilter.length),
@@ -498,6 +509,7 @@ export function RequirementsView({
                     onCheckedChange={(v) => toggleSelectAll(v === true)}
                   />
                 </TableHead>
+                <TableHead className="rd-tree-outline-cell">大纲</TableHead>
                 <TableHead>需求标题</TableHead>
                 <TableHead>所属项目</TableHead>
                 <TableHead>层级</TableHead>
@@ -510,54 +522,44 @@ export function RequirementsView({
             </TableHeader>
             <TableBody>
               {loading && !data ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">正在加载需求数据…</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="rd-empty-cell">正在加载需求数据…</TableCell></TableRow>
               ) : visibleFlat.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="rd-empty-cell">当前筛选条件下暂无需求记录</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="rd-empty-cell">当前筛选条件下暂无需求记录</TableCell></TableRow>
               ) : (
-                visibleFlat.map(({ item, depth, childCount }) => {
+                visibleFlat.map(({ item, depth, childCount }, idx) => {
                   const isCollapsed = collapsedIds.has(item.id);
+                  const rowKey = String(item.id);
+                  const outlineNo = outlineNos[idx] ?? String(idx + 1);
+                  const guideInfo = guideInfos[idx] ?? { hasVisibleChildren: false, stemLeft: null, passThroughs: [], elbow: null };
+                  const hasToggle = depth === 0 && childCount > 0;
+                  const contentPadLeft = 10 + depth * 22 + (hasToggle ? 0 : 26);
                   return (
-                    <TableRow
-                      key={item.id}
-                      className={depth === 1 ? 'rd-subrow' : undefined}
-                      data-req-row={item.reqCode}
-                      data-clickable="true"
-                      onClick={() => openEdit(item)}
-                    >
+                    <TableRow key={item.id} className={depth === 1 ? 'rd-subrow' : undefined} data-req-row={item.reqCode}
+                      data-req-outline={outlineNo} data-clickable="true" onClick={() => openEdit(item)}
+                      onMouseEnter={() => setHoveredRowKey(rowKey)} onMouseLeave={() => setHoveredRowKey(null)}>
                       <TableCell className="rd-col-check" onClick={stopClick}>
-                        <Checkbox
-                          aria-label={`选择需求 ${item.reqCode}`}
-                          data-req-select={item.id}
-                          checked={selectedIds.has(item.id)}
-                          onCheckedChange={(v) => toggleSelectRow(item.id, v === true)}
-                        />
+                        <Checkbox aria-label={`选择需求 ${item.reqCode}`} data-req-select={item.id}
+                          checked={selectedIds.has(item.id)} onCheckedChange={(v) => toggleSelectRow(item.id, v === true)} />
                       </TableCell>
-                      <TableCell>
-                        <div className={depth === 1 ? 'rd-sub-indent' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          {depth === 0 && childCount > 0 ? (
-                            <button
-                              type="button"
-                              className="rd-expand-btn"
+                      <TableCell className={`rd-tree-outline-cell${hasToggle ? ' is-parent' : ''}`} data-req-outline-cell={outlineNo}>
+                        {outlineNo}
+                      </TableCell>
+                      <TableCell className="tree-cell rd-tree-cell" style={{ paddingLeft: 0 }}>
+                        <TreeGuidesOverlay guideInfo={guideInfo} depth={depth} rowKey={rowKey} hoveredRowKey={hoveredRowKey} contentPadLeft={contentPadLeft} />
+                        <div className="tree-content" style={{ paddingLeft: `${contentPadLeft}px` }}>
+                          {hasToggle ? (
+                            <button type="button" className="rd-tree-toggle" aria-expanded={!isCollapsed}
                               aria-label={`${isCollapsed ? '展开' : '折叠'}子需求 ${item.title}`}
-                              aria-expanded={!isCollapsed}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setCollapsedIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(item.id)) next.delete(item.id);
-                                  else next.add(item.id);
-                                  return next;
-                                });
-                              }}
-                            >
-                              {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                                setCollapsedIds((prev) => { const next = new Set(prev); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; });
+                              }}>
+                              {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                             </button>
                           ) : null}
                           <div style={{ minWidth: 0 }}>
                             <div className="rd-cell-clamp-2" title={item.title} style={{ fontWeight: 500 }}>{item.title}</div>
-                            {childCount > 0 ? (
-                              <div style={{ fontSize: 11.5, color: 'var(--muted-foreground)' }}>{childCount} 项子需求</div>
-                            ) : null}
+                            {childCount > 0 ? <div style={{ fontSize: 11.5, color: 'var(--muted-foreground)' }}>{childCount} 项子需求</div> : null}
                           </div>
                         </div>
                       </TableCell>

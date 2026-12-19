@@ -341,8 +341,8 @@ describe('ProjectDetailPage standalone route, review checklist, readonly guard, 
         dryRun: true,
       });
       expect(container.querySelector('[data-feishu-receipt="true"]')?.textContent).toContain('om_dryrun_test_001');
-      expect(container.querySelector('[data-feishu-receipt="true"]')?.textContent).toContain('dry_run');
-      expect(container.querySelector('[data-feishu-receipt="true"]')?.textContent).toContain('预演');
+      expect(container.querySelector('[data-feishu-receipt="true"]')?.textContent).not.toContain('dry_run');
+      expect(container.querySelector('[data-feishu-receipt="true"]')?.textContent).toContain('仅预演');
     });
 
     fireEvent.click(container.querySelector('[data-stage-key="plan"]')!);

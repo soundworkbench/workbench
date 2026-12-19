@@ -6,6 +6,7 @@ import { assigneeFields, ResponsiblePersonPicker, type Person } from './Responsi
 import { RdSelect } from '../ui/RdSelect';
 import { dismissOverlayFromButton } from '../ui/overlayStack';
 import React, { useEffect, useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import {
   IPD_TASK_PRIORITIES,
   IPD_TASK_PRIORITY_LABELS,
@@ -32,6 +33,7 @@ import {
 
 export interface TaskEditDrawerProps {
   task: IpdTaskRecord | null;
+  readOnly?: boolean;
   projectName?: string;
   allTasks: IpdTaskRecord[];
   submitting: boolean;
@@ -64,6 +66,7 @@ function collectDescendantIds(allTasks: IpdTaskRecord[], rootId: number): Set<nu
 
 export function TaskEditDrawer({
   task,
+  readOnly = false,
   projectName,
   allTasks,
   submitting,
@@ -108,7 +111,7 @@ export function TaskEditDrawer({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!task) return;
+    if (!task || readOnly) return;
     await onSave(task.id, {
       title: title.trim(),
       ...readTaskText(e.currentTarget, task),
@@ -128,13 +131,33 @@ export function TaskEditDrawer({
   return (
     <RightDrawer
       open={Boolean(task)}
-      title={task ? `编辑任务 ${task.taskCode}` : '编辑任务'}
+      title={task ? (readOnly ? `任务详情 ${task.taskCode}` : `编辑任务 ${task.taskCode}`) : '编辑任务'}
       subtitle={task ? `项目 ${formatProjectDisplayName(task.projectId, projectName)} · 乐观锁版本 v${task.lockVersion}` : undefined}
       drawerKey="task"
       onClose={onClose}
     >
       {task ? (
         <>
+        {readOnly ? (
+          <div
+            data-task-readonly-hint="true"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 10px',
+              border: NEUTRAL_BORDER,
+              borderRadius: 8,
+              background: IPD_OPS_TOKENS.surfaceMuted,
+              color: IPD_OPS_TOKENS.textSecondary,
+              fontSize: 12,
+              lineHeight: 1.5,
+            }}
+          >
+            <Lock size={13} aria-hidden />
+            <span>当前账号为只读权限，仅可查看任务详情。</span>
+          </div>
+        ) : null}
         {task.sourceSystem === 'meegle' ? (
           <div
             data-meegle-sync-hint="task"
@@ -184,6 +207,7 @@ export function TaskEditDrawer({
             </div>
           ) : null}
 
+          <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>任务标题</span>
             <input
@@ -203,6 +227,7 @@ export function TaskEditDrawer({
               <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>任务状态</span>
               <RdSelect
                 aria-label="编辑任务状态"
+                disabled={readOnly || submitting}
                 value={status}
                 onValueChange={(nextValue) => setStatus(nextValue as IpdTaskStatus)}
                 style={{ ...INPUT_STYLE, width: '100%' }}
@@ -214,6 +239,7 @@ export function TaskEditDrawer({
               <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>优先级</span>
               <RdSelect
                 aria-label="编辑优先级"
+                disabled={readOnly || submitting}
                 value={priority}
                 onValueChange={(nextValue) => setPriority(nextValue as IpdTaskPriority)}
                 style={{ ...INPUT_STYLE, width: '100%' }}
@@ -227,6 +253,7 @@ export function TaskEditDrawer({
               <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>任务类型</span>
               <RdSelect
                 aria-label="编辑任务类型"
+                disabled={readOnly || submitting}
                 value={taskType}
                 onValueChange={(nextValue) => setTaskType(nextValue as IpdTaskType)}
                 style={{ ...INPUT_STYLE, width: '100%' }}
@@ -252,6 +279,7 @@ export function TaskEditDrawer({
             </span>
             <RdSelect
               aria-label="编辑父任务"
+              disabled={readOnly || submitting}
               value={parentId}
               onValueChange={(nextValue) => setParentId(nextValue)}
               style={{ ...INPUT_STYLE, width: '100%' }}
@@ -262,10 +290,10 @@ export function TaskEditDrawer({
             />
           </label>
 
-          <TaskRole value={role} onChange={setRole} disabled={submitting} />
+          <TaskRole value={role} onChange={setRole} disabled={readOnly || submitting} />
           <div>
             <span style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary }}>执行人（责任人）</span>
-            <ResponsiblePersonPicker label="任务责任人" disabled={submitting} onChange={setAssignee}
+            <ResponsiblePersonPicker label="任务责任人" disabled={readOnly || submitting} onChange={setAssignee}
               value={assignee ?? { name: task.assigneeName, userId: task.assigneeUserId, departmentName: task.assigneeDepartmentName }} />
           </div>
 
@@ -289,16 +317,19 @@ export function TaskEditDrawer({
               />
             </label>
           </div>
+          </fieldset>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
             <button type="button" style={SECONDARY_BTN_STYLE} onClick={dismissOverlayFromButton}>
-              取消
+              {readOnly ? '关闭' : '取消'}
             </button>
-            {onDelete && task.sourceSystem === 'native' && !task.externalWorkItemId &&
+            {!readOnly && onDelete && task.sourceSystem === 'native' && !task.externalWorkItemId &&
               <DeleteRecordButton key={task.id} kind="任务" title={task.title} busy={submitting} onDelete={onDelete} />}
-            <button type="submit" disabled={submitting} style={PRIMARY_BTN_STYLE}>
-              {submitting ? '保存中…' : '保存变更'}
-            </button>
+            {!readOnly && (
+              <button type="submit" disabled={submitting} style={PRIMARY_BTN_STYLE}>
+                {submitting ? '保存中…' : '保存变更'}
+              </button>
+            )}
           </div>
         </form>
         <div style={{ marginTop: 12 }} data-drawer-comments="task">

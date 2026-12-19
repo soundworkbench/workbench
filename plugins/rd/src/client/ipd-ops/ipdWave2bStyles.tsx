@@ -121,6 +121,114 @@ const IPD_WAVE2B_CSS = `
   padding-left: 12px;
   border-left: 1px solid var(--border);
 }
+.sw-rd-root .rd-tree-outline-cell {
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.sw-rd-root .rd-tree-outline-cell.is-parent {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.sw-rd-root .tree-cell,
+.sw-rd-root td.tree-cell {
+  position: relative;
+  padding-left: 0 !important;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+}
+.sw-rd-root .tree-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sw-rd-root .tree-guide-stem {
+  position: absolute;
+  width: 1px;
+  top: calc(50% + 10px);
+  bottom: -1px;
+  background: var(--border);
+  transition: background-color 140ms ease;
+}
+.sw-rd-root .tree-guide-pass {
+  position: absolute;
+  width: 1px;
+  top: -1px;
+  bottom: -1px;
+  background: var(--border);
+  transition: background-color 140ms ease;
+}
+.sw-rd-root .tree-guide-elbow {
+  position: absolute;
+  top: -1px;
+  height: calc(50% + 1px);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  box-sizing: border-box;
+  transition: border-color 140ms ease;
+}
+.sw-rd-root .tree-guide-stem.is-highlighted,
+.sw-rd-root .tree-guide-pass.is-highlighted {
+  background: color-mix(in srgb, var(--primary) 54%, var(--border));
+  z-index: 1;
+}
+.sw-rd-root .tree-guide-elbow.is-highlighted {
+  border-color: color-mix(in srgb, var(--primary) 54%, var(--border));
+  z-index: 1;
+}
+.sw-rd-root .tree-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding-block: 6px;
+  padding-right: 10px;
+}
+.sw-rd-root .rd-tree-toggle {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.sw-rd-root .rd-tree-toggle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.sw-rd-root .rd-tree-title-link {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+.sw-rd-root .rd-tree-title-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .sw-rd-root .rd-expand-btn {
   width: 22px;
   height: 22px;

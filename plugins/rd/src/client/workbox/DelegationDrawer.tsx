@@ -149,31 +149,75 @@ export function DelegationDrawer({
         }}
       >
         <div
+          data-sheet-header-variant="ghost-b"
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px 20px',
+            flexDirection: 'column',
+            gap: 6,
+            padding: '6px 16px 14px 20px',
             borderBottom: WB_BORDER,
           }}
         >
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: WB_TOKENS.textPrimary }}>
-              {initialRecord ? '编辑出差代理转签' : '新建出差代理转签'}
-            </div>
-            <div style={{ fontSize: 12, color: WB_TOKENS.textSecondary, marginTop: 2 }}>
+          <div
+            data-sheet-header-row="controls"
+            style={{
+              minHeight: 40,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 12,
+                color: WB_TOKENS.textSecondary,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
               有效期内指定范围的评审与会签事项将同步路由至代理人工作台
             </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              <button
+                type="button"
+                className="cs-sheet-close-btn"
+                aria-label="关闭抽屉"
+                onClick={dismissOverlayFromButton}
+                disabled={submitting}
+                style={{
+                  width: 28,
+                  height: 28,
+                  padding: 0,
+                  border: 0,
+                  borderRadius: 6,
+                  background: 'transparent',
+                  color: WB_TOKENS.textSecondary,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: submitting ? 'not-allowed' : 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            aria-label="关闭抽屉"
-            onClick={dismissOverlayFromButton}
-            disabled={submitting}
-            style={{ ...WB_SECONDARY_BTN_STYLE, width: 32, height: 32, padding: 0 }}
+          <div
+            style={{
+              width: '100%',
+              fontSize: 17,
+              fontWeight: 600,
+              lineHeight: 1.35,
+              letterSpacing: '-0.015em',
+              color: WB_TOKENS.textPrimary,
+            }}
           >
-            <X size={15} />
-          </button>
+            {initialRecord ? '编辑出差代理转签' : '新建出差代理转签'}
+          </div>
         </div>
 
         <form

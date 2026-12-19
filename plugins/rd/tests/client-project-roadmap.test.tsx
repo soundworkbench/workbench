@@ -348,8 +348,11 @@ it('renders one clickable review pill, batch actions and the matching embedded n
   const sheet = screen.getByRole('dialog');
   expect(sheet.dataset.slot).toBe('sheet-content');
   expect(sheet.querySelector('h2#ipd-drawer-title')?.textContent).toBe(task.n);
-  expect(Array.from(sheet.querySelectorAll('[role="tab"]'), tab => tab.textContent))
-    .toEqual(['概览与排期','阶段评审与交付件','AI 预审']);
+  const tabLabels = Array.from(sheet.querySelectorAll('[role="tab"]'), tab => tab.textContent?.trim() ?? '');
+  expect(tabLabels).toEqual(['概览与排期','评审与交付','AI 预审']);
+  for (const label of tabLabels) {
+    expect(label.length).toBeLessThanOrEqual(5);
+  }
 });
 
 it('expands three WBS levels and keeps the same project across seven stages and filters', async () => {

@@ -379,7 +379,10 @@ export function ReviewsView({
                           size="sm"
                           variant="ghost"
                           data-open-review-detail={`${item.projectId}:${item.nodeKey}`}
-                          onClick={() => onOpenProjectReview?.(item.projectId, item.nodeKey)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenProjectReview?.(item.projectId, item.nodeKey);
+                          }}
                         >
                           直达评审
                           <ArrowUpRight size={13} aria-hidden />
@@ -387,7 +390,12 @@ export function ReviewsView({
                       ),
                     };
                     return (
-                      <TableRow key={`${item.projectId}:${item.nodeKey}`} data-review-flow-row={`${item.projectId}:${item.nodeKey}`}>
+                      <TableRow
+                        key={`${item.projectId}:${item.nodeKey}`}
+                        data-review-flow-row={`${item.projectId}:${item.nodeKey}`}
+                        data-clickable={onOpenProjectReview ? 'true' : undefined}
+                        onClick={onOpenProjectReview ? () => onOpenProjectReview(item.projectId, item.nodeKey) : undefined}
+                      >
                         {ledger.columns.map(c => <TableCell key={c.key}>{cells[c.key]}</TableCell>)}
                       </TableRow>
                     );

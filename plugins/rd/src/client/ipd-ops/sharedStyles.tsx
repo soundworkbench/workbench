@@ -3,7 +3,7 @@ import { dismissOverlayFromButton } from '../ui/overlayStack';
 import { controlMetrics, tableHeader } from '../ui/WorkbenchDensity';
 import { Overlay } from '../ui/Overlay';
 import React from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Maximize2, Trash2, X } from 'lucide-react';
 
 /**
  * SoundWorkbench neutral design tokens for IPD Ops views.
@@ -212,6 +212,9 @@ export function RightDrawer({
   title,
   subtitle,
   drawerKey,
+  headerAction,
+  onExpandDetail,
+  expandDetailLabel = '完整详情',
   onClose,
   children,
 }: {
@@ -219,10 +222,39 @@ export function RightDrawer({
   title: string;
   subtitle?: string;
   drawerKey: string;
+  headerAction?: React.ReactNode;
+  onExpandDetail?: () => void;
+  expandDetailLabel?: string;
   onClose: () => void;
   children: React.ReactNode;
 }) {
   if (!open) return null;
+  const resolvedHeaderAction = headerAction ?? (onExpandDetail ? (
+    <button
+      type="button"
+      className="cs-sheet-ghost-action"
+      data-sheet-expand-detail="true"
+      onClick={onExpandDetail}
+      style={{
+        height: 28,
+        padding: '0 8px',
+        border: 0,
+        borderRadius: 6,
+        background: 'transparent',
+        color: IPD_OPS_TOKENS.textSecondary,
+        fontSize: 12.5,
+        fontWeight: 500,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      <Maximize2 size={13} aria-hidden="true" />
+      <span>{expandDetailLabel}</span>
+    </button>
+  ) : null);
   return (
     <Overlay
       onRequestClose={onClose} protectChanges drawer dismissOnBackdrop
@@ -250,38 +282,90 @@ export function RightDrawer({
         }}
       >
         <div
+          data-sheet-header-variant="ghost-b"
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '16px 20px',
+            flexDirection: 'column',
+            gap: 6,
+            padding: '6px 16px 14px 20px',
             borderBottom: NEUTRAL_BORDER,
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: IPD_OPS_TOKENS.textPrimary }}>
-              {title}
-            </div>
-            {subtitle ? (
-              <div style={{ fontSize: 12, color: IPD_OPS_TOKENS.textSecondary, marginTop: 2 }}>
-                {subtitle}
-              </div>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            aria-label="关闭抽屉"
-            onClick={dismissOverlayFromButton}
+          <div
+            data-sheet-header-row="controls"
             style={{
-              ...SECONDARY_BTN_STYLE,
-              width: 32,
-              height: 32,
-              padding: 0,
+              minHeight: 40,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
             }}
           >
-            <X size={15} />
-          </button>
+            <div
+              title={subtitle || undefined}
+              style={{
+                fontSize: 12,
+                color: IPD_OPS_TOKENS.textSecondary,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {subtitle ?? ''}
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              {resolvedHeaderAction ? (
+                <>
+                  {resolvedHeaderAction}
+                  <span
+                    data-sheet-header-divider="true"
+                    aria-hidden="true"
+                    style={{
+                      width: 1,
+                      height: 16,
+                      background: IPD_OPS_TOKENS.borderSubtle,
+                      flexShrink: 0,
+                    }}
+                  />
+                </>
+              ) : null}
+              <button
+                type="button"
+                className="cs-sheet-close-btn"
+                aria-label="关闭抽屉"
+                onClick={dismissOverlayFromButton}
+                style={{
+                  width: 28,
+                  height: 28,
+                  padding: 0,
+                  border: 0,
+                  borderRadius: 6,
+                  background: 'transparent',
+                  color: IPD_OPS_TOKENS.textSecondary,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+          <div
+            style={{
+              width: '100%',
+              fontSize: 17,
+              fontWeight: 600,
+              lineHeight: 1.35,
+              letterSpacing: '-0.015em',
+              color: IPD_OPS_TOKENS.textPrimary,
+            }}
+          >
+            {title}
+          </div>
         </div>
         <div
           style={{

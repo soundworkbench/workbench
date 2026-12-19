@@ -438,6 +438,40 @@ describe('TasksWbsView', () => {
     expect(drawer.querySelector('[data-drawer-error="task"]')?.textContent).toContain('任务版本已冲突');
     expect(drawer.querySelector('[data-action="reload-latest-task"]')).not.toBeNull();
   });
+
+  it('opens read-only Scheme B task drawer on row/title click for rd_viewer and renders Scheme 1 WBS outline & guides', async () => {
+    const data = makeMultiProjectTaskList();
+    await act(async () => {
+      root.render(
+        <TasksWbsView
+          readOnly
+          initialData={data}
+          projectOptions={[{ projectId: 'PRJ-DEMO5104', projectName: '示例项目' }]}
+        />,
+      );
+    });
+
+    // Scheme 1 WBS outline numbers & 0px tree-cell
+    expect(container.querySelector('[data-wbs-outline-cell="1"]')?.textContent).toBe('1');
+    expect(container.querySelector('[data-wbs-outline-cell="1.1"]')?.textContent).toBe('1.1');
+    const treeCell = container.querySelector<HTMLTableCellElement>('td.tree-cell')!;
+    expect(treeCell).toBeTruthy();
+    expect(treeCell.style.paddingLeft).toBe('0px');
+    expect(container.querySelector('.tree-guides')).toBeTruthy();
+
+    // Whole-row click in readOnly mode opens read-only Scheme B drawer
+    const parentRow = container.querySelector('[data-task-row="TSK-2026-001"]')!.closest('tr')!;
+    act(() => {
+      fireEvent.click(parentRow);
+    });
+    const drawer = container.querySelector('[data-ipd-ops-drawer="task"]')!;
+    expect(drawer).toBeTruthy();
+    expect(drawer.querySelector('[data-sheet-header-variant="ghost-b"]')).toBeTruthy();
+    expect(drawer.querySelector('[data-task-readonly-hint="true"]')).toBeTruthy();
+    expect(drawer.textContent).toContain('任务详情 TSK-2026-001');
+    expect(drawer.querySelector('button[type="submit"]')).toBeNull();
+    expect(drawer.textContent).not.toContain('保存变更');
+  });
 });
 
 describe('UnifiedIssuesView', () => {

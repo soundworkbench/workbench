@@ -90,7 +90,7 @@ export function ProjectSheet({ snapshot, projectId, tab, nodeKey, apiClient, onC
         <Tabs defaultValue={tab}>
           <TabsList aria-label="项目详情" data-variant="pill">
             <TabsTrigger value="overview">概览与排期</TabsTrigger>
-            <TabsTrigger value="review">阶段评审与交付件</TabsTrigger>
+            <TabsTrigger value="review">评审与交付</TabsTrigger>
             <TabsTrigger value="ai">AI 预审</TabsTrigger>
           </TabsList>
           <TabsContent value="overview">

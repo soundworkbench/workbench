@@ -154,8 +154,8 @@ export function ScheduleView({
           value={tab}
           onChange={setTab}
           items={[
-            { key: 'weekly', label: '6周负载热图' },
-            { key: 'baseline', label: '基线与产能预算' },
+            { key: 'weekly', label: '6周负载' },
+            { key: 'baseline', label: '产能基线' },
           ]}
         />
         {tab === 'weekly' && (
