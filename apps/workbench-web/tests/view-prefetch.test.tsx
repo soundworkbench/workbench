@@ -16,6 +16,7 @@ vi.mock('../src/view-loaders', () => ({
   PlanningView: () => null,
   InsightsView: () => null,
   PlatformView: () => null,
+  DesignStudioRoute: () => null,
   DesignShowcaseRoute: () => null,
   QmsView: () => null,
   CrmView: () => null,

@@ -93,15 +93,3 @@
 .sw-studio-action-btn:hover {
   opacity: 0.92;
 }
-
-.sw-studio-action-btn[data-variant="secondary"] {
-  border-color: var(--sw-border);
-  background: var(--sw-surface);
-  color: var(--sw-text);
-}
-
-.sw-studio-action-btn[data-variant="secondary"]:hover {
-  border-color: var(--sw-accent);
-  background: var(--sw-hover);
-  opacity: 1;
-}

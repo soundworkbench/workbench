@@ -3,16 +3,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
-import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+import { cleanup, render, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellBootstrap, WorkbenchDomain } from '../../../plugins/workbench-shell/src/shared/registration';
 import { WorkbenchAppShell } from '../src/App';
 import { APIClient, APIClientProvider, CurrentUserProvider } from '../src/nocobase-compat';
 import { preloadView } from '../src/view-loaders';
 import DesignShowcaseRoute from '../src/views/DesignShowcaseRoute';
+import DesignStudioRoute from '../src/views/DesignStudioRoute';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
+const STUDIO_ORIGIN = 'https://studio.example.com';
 
 const hubDomain: WorkbenchDomain = {
   id: 'hub',
@@ -41,6 +43,7 @@ const designDomain: WorkbenchDomain = {
   basePath: '/design',
   legacyPaths: ['/platform/design-system', '/platform/components'],
   menus: [
+    { key: 'studio', label: '设计工坊', path: '/design?page=studio' },
     { key: 'foundation', label: '基础控件', path: '/design?page=foundation' },
     { key: 'collection', label: '数据视图', path: '/design?page=collection' },
     { key: 'record', label: '页面样板', path: '/design?page=record' },
@@ -50,9 +53,22 @@ const designDomain: WorkbenchDomain = {
   ],
 };
 
+const RETIRED_SHOWCASE_LABELS = [
+  '基础控件',
+  '数据视图',
+  '页面样板',
+  '信息流',
+  '指标与对比',
+  '规范与能力',
+] as const;
+
 function makeSession(
   domains: WorkbenchDomain[],
-  options?: { viewerKey?: string; roles?: string[] },
+  options?: {
+    viewerKey?: string;
+    roles?: string[];
+    designStudio?: { enabled: boolean; origin: string | null };
+  },
 ): ShellBootstrap {
   return {
     viewerKey: options?.viewerKey ?? 'design-member',
@@ -62,6 +78,7 @@ function makeSession(
     roleLandingPath: domains[0]?.basePath ?? '/hub',
     preferences: { favorites: [], defaultHome: null, theme: 'light' },
     pending: { count: 0, items: [] },
+    ...(options?.designStudio ? { designStudio: options.designStudio } : {}),
   };
 }
 
@@ -82,9 +99,30 @@ function stubFetch(options: { authenticated?: boolean; session?: ShellBootstrap 
       if (url.includes('workbenchShell:bootstrap')) {
         return Response.json({ data: session });
       }
+      if (url.includes('workbenchShell:studioTicket')) {
+        return Response.json({
+          ticket: 'test-ticket-1',
+          exchangeUrl: `${STUDIO_ORIGIN}/session/exchange`,
+          studioOrigin: STUDIO_ORIGIN,
+          expiresIn: 60,
+          artifactId: null,
+        });
+      }
       return Response.json({ data: { count: 0, items: [] } });
     }),
   );
+}
+
+function expectNoLegacyShowcase(container: HTMLElement) {
+  const scope = within(container);
+  expect(container.querySelector('[data-embedded="true"]')).toBeNull();
+  expect(container.querySelector('[data-sw-view="components"]')).toBeNull();
+  expect(scope.queryByRole('tablist', { name: '页面样板' })).toBeNull();
+  expect(scope.queryByRole('tablist', { name: '组件分类' })).toBeNull();
+  for (const label of RETIRED_SHOWCASE_LABELS) {
+    expect(scope.queryByRole('heading', { name: label })).toBeNull();
+    expect(scope.queryByRole('link', { name: label })).toBeNull();
+  }
 }
 
 beforeAll(async () => {
@@ -118,45 +156,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const SHOWCASE_NAV_NAME = /^(?:设计系统|设计组件)$/;
-const DUPLICATE_PRIMARY_GROUP_LABELS = ['基础与规范', '浏览与分析', '操作与详情'] as const;
-const TEMPLATE_TAB_LABELS = ['记录详情', '分栏分诊', '明细录入', '关系与蓝图'] as const;
+describe('DesignStudioRoute and /design routing', () => {
+  it('re-exports DesignStudioRoute from DesignShowcaseRoute for backward compatibility without mounting legacy showcase', () => {
+    expect(DesignShowcaseRoute).toBe(DesignStudioRoute);
+    const { container } = render(<DesignShowcaseRoute />);
 
-function expectNoLegacyShowcaseChrome(container: HTMLElement) {
-  const scope = within(container);
-  expect(scope.queryByRole('navigation', { name: SHOWCASE_NAV_NAME })).toBeNull();
-  expect(scope.queryByRole('tablist', { name: '组件分类' })).toBeNull();
-  for (const label of DUPLICATE_PRIMARY_GROUP_LABELS) {
-    expect(scope.queryByRole('tab', { name: label })).toBeNull();
-    expect(scope.queryByText(label)).toBeNull();
-  }
-  expect(scope.queryByText(/CBS 全司统一设计系统/)).toBeNull();
-  expect(scope.queryByRole('heading', { level: 1, name: '设计系统' })).toBeNull();
-}
-
-describe('DesignShowcaseRoute and /design routing', () => {
-  it('renders embedded minimalist header without duplicate top navigation when DesignShowcaseRoute mounts without a Router', () => {
-    const { getByRole, queryByRole, container } = render(<DesignShowcaseRoute />);
-
-    expect(container.querySelector('[data-sw-view="components"]')).toBeTruthy();
-    expect(container.querySelector('[data-embedded="true"]')).toBeTruthy();
-    expectNoLegacyShowcaseChrome(container);
-    expect(getByRole('heading', { level: 1, name: '基础控件' })).toBeTruthy();
-    expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
+    expect(container.querySelector('[data-sw-view="design-studio"]')).toBeTruthy();
+    expect(container.querySelector('[data-sw-design-studio="unavailable"]')).toBeTruthy();
+    expectNoLegacyShowcase(container);
   });
 
-  it('preloads DesignShowcaseRoute via both preloadView("design") and preloadView("components")', async () => {
+  it('preloads DesignStudioRoute via both preloadView("design") and preloadView("components")', async () => {
     const [designMod, componentsMod] = await Promise.all([
       preloadView('design'),
       preloadView('components'),
     ]);
-    expect(designMod?.default).toBe(DesignShowcaseRoute);
-    expect(componentsMod?.default).toBe(DesignShowcaseRoute);
+    expect(designMod?.default).toBe(DesignStudioRoute);
+    expect(componentsMod?.default).toBe(DesignStudioRoute);
   });
 
-  it('declares /design and keeps /platform/design-system and /platform/components before /platform/* in App.tsx', () => {
+  it('declares /design, /design/studio, /design/* and keeps legacy redirects before /platform/* in App.tsx', () => {
     const appSource = readFileSync(path.join(appRoot, 'src/App.tsx'), 'utf8');
     const designIndex = appSource.indexOf('<Route path="/design"');
+    const designStudioIndex = appSource.indexOf('<Route path="/design/studio"');
     const designWildcardIndex = appSource.indexOf('<Route path="/design/*"');
     const designSystemIndex = appSource.indexOf('<Route path="/platform/design-system"');
     const designSystemWildcardIndex = appSource.indexOf('<Route path="/platform/design-system/*"');
@@ -165,12 +187,14 @@ describe('DesignShowcaseRoute and /design routing', () => {
     const wildcardIndex = appSource.indexOf('<Route path="/platform/*"');
 
     expect(designIndex).toBeGreaterThan(-1);
+    expect(designStudioIndex).toBeGreaterThan(-1);
     expect(designWildcardIndex).toBeGreaterThan(-1);
     expect(designSystemIndex).toBeGreaterThan(-1);
     expect(designSystemWildcardIndex).toBeGreaterThan(-1);
     expect(legacyIndex).toBeGreaterThan(-1);
     expect(legacyWildcardIndex).toBeGreaterThan(-1);
     expect(wildcardIndex).toBeGreaterThan(-1);
+    expect(designStudioIndex).toBeLessThan(designWildcardIndex);
     expect(designSystemIndex).toBeLessThan(wildcardIndex);
     expect(designSystemWildcardIndex).toBeLessThan(wildcardIndex);
     expect(legacyIndex).toBeLessThan(wildcardIndex);
@@ -179,39 +203,46 @@ describe('DesignShowcaseRoute and /design routing', () => {
 
   it.each([
     {
-      label: 'member with design domain',
-      session: makeSession([hubDomain, designDomain]),
+      label: 'member with design domain on /design',
+      session: makeSession([hubDomain, designDomain], {
+        designStudio: { enabled: true, origin: STUDIO_ORIGIN },
+      }),
       entryPath: '/design',
     },
     {
-      label: 'member with design domain on /design?page=record',
-      session: makeSession([hubDomain, designDomain]),
-      entryPath: '/design?page=record',
+      label: 'member with design domain on /design/studio',
+      session: makeSession([hubDomain, designDomain], {
+        designStudio: { enabled: true, origin: STUDIO_ORIGIN },
+      }),
+      entryPath: '/design/studio',
     },
     {
       label: 'design_system_viewer with only [designDomain] on /design',
       session: makeSession([designDomain], {
         viewerKey: 'design-viewer',
         roles: ['design_system_viewer'],
+        designStudio: { enabled: true, origin: STUDIO_ORIGIN },
       }),
       entryPath: '/design',
     },
     {
-      label: 'design_system_viewer with only [designDomain] on /design?page=record',
+      label: 'design_system_viewer with only [designDomain] on /design/studio',
       session: makeSession([designDomain], {
         viewerKey: 'design-viewer',
         roles: ['design_system_viewer'],
+        designStudio: { enabled: true, origin: STUDIO_ORIGIN },
       }),
-      entryPath: '/design?page=record',
+      entryPath: '/design/studio',
     },
   ])(
-    'mounts DesignShowcaseRoute inside WorkbenchShell for $label without mounting platform',
+    'mounts pure DesignStudioRoute inside WorkbenchShell for $label without mounting showcase or platform',
     async ({ session, entryPath }) => {
+      const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
       stubFetch({ session });
       const client = new APIClient({ onUnauthorized: vi.fn() });
       window.history.replaceState(null, '', entryPath);
 
-      const { findByRole, queryByRole, container } = render(
+      const { container, getByRole } = render(
         <APIClientProvider client={client}>
           <CurrentUserProvider>
             <BrowserRouter>
@@ -221,86 +252,46 @@ describe('DesignShowcaseRoute and /design routing', () => {
         </APIClientProvider>,
       );
 
-      const expectedHeading = entryPath.includes('page=record') ? '页面样板' : '基础控件';
-      expect(await findByRole('heading', { level: 1, name: expectedHeading })).toBeTruthy();
-      expect(container.querySelector('[data-sw-view="components"]')).toBeTruthy();
-      expect(container.querySelector('[data-embedded="true"]')).toBeTruthy();
-      expect(container.querySelector('[data-sw-view="platform"]')).toBeNull();
-      expectNoLegacyShowcaseChrome(container);
+      await waitFor(() => {
+        expect(container.querySelector('[data-sw-view="design-studio"]')).toBeTruthy();
+        expect(container.querySelector('[data-sw-design-studio="active"]')).toBeTruthy();
+        expect(submitSpy).toHaveBeenCalledTimes(1);
+      });
 
-      if (entryPath.includes('page=record')) {
-        const templateTabs = within(await findByRole('tablist', { name: '页面样板' }));
-        expect(templateTabs.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-          ...TEMPLATE_TAB_LABELS,
-        ]);
-        expect(templateTabs.getByRole('tab', { name: '记录详情', selected: true })).toBeTruthy();
-      } else {
-        expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
-      }
+      expect(container.querySelector('[data-sw-view="platform"]')).toBeNull();
+      expectNoLegacyShowcase(container);
+
+      const sidebar = within(getByRole('navigation', { name: '设计工作台' }));
+      const links = sidebar.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]?.textContent).toContain('设计工坊');
+      expect(links[0]?.getAttribute('href')).toBe('/design');
     },
   );
 
-  it('syncs embedded section heading and sub-tabs when navigating across all design sidebar menus', async () => {
-    stubFetch({ session: makeSession([hubDomain, designDomain]) });
-    const client = new APIClient({ onUnauthorized: vi.fn() });
-    window.history.replaceState(null, '', '/design?page=record');
-
-    const { findByRole, queryByRole, container } = render(
-      <APIClientProvider client={client}>
-        <CurrentUserProvider>
-          <BrowserRouter>
-            <WorkbenchAppShell />
-          </BrowserRouter>
-        </CurrentUserProvider>
-      </APIClientProvider>,
-    );
-
-    expect(await findByRole('heading', { level: 1, name: '页面样板' })).toBeTruthy();
-    expectNoLegacyShowcaseChrome(container);
-
-    const sections = [
-      { path: '/design?page=foundation', heading: '基础控件', hasTemplateTabs: false },
-      { path: '/design?page=collection', heading: '数据视图', hasTemplateTabs: false },
-      { path: '/design?page=record', heading: '页面样板', hasTemplateTabs: true },
-      { path: '/design?page=feed', heading: '信息流', hasTemplateTabs: false },
-      { path: '/design?page=metrics', heading: '指标与对比', hasTemplateTabs: false },
-      { path: '/design?page=standards', heading: '规范与能力', hasTemplateTabs: false },
-    ] as const;
-
-    for (const section of sections) {
-      const sidebarLink = container.querySelector(`a[href="${section.path}"]`);
-      expect(sidebarLink).toBeTruthy();
-      fireEvent.click(sidebarLink!);
-
-      await waitFor(() => {
-        expect(window.location.pathname + window.location.search).toBe(section.path);
-      });
-      expect(await findByRole('heading', { level: 1, name: section.heading })).toBeTruthy();
-      expectNoLegacyShowcaseChrome(container);
-      if (section.hasTemplateTabs) {
-        const templateTabs = within(await findByRole('tablist', { name: '页面样板' }));
-        expect(templateTabs.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-          ...TEMPLATE_TAB_LABELS,
-        ]);
-        expect(templateTabs.getByRole('tab', { name: '记录详情', selected: true })).toBeTruthy();
-      } else {
-        expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
-      }
-      expect(container.querySelector('[data-sw-view="platform"]')).toBeNull();
-    }
-  });
-
   it.each([
-    '/platform/design-system?page=gantt&ref=bookmark#top',
-    '/platform/components?page=gantt&ref=bookmark#top',
+    '/design/components?theme=dark&ref=bookmark#top',
+    '/design/data-views?theme=dark&ref=bookmark#top',
+    '/design/templates?theme=dark&ref=bookmark#top',
+    '/design/feed?theme=dark&ref=bookmark#top',
+    '/design/metrics?theme=dark&ref=bookmark#top',
+    '/design/standards?theme=dark&ref=bookmark#top',
+    '/platform/design-system?theme=dark&ref=bookmark#top',
+    '/platform/components?theme=dark&ref=bookmark#top',
+    '/platform/components/buttons?theme=dark&ref=bookmark#top',
   ])(
-    'redirects %s to /design while preserving query params and hash',
+    'redirects legacy path %s to /design while preserving query params and hash',
     async (legacyPath) => {
-      stubFetch({ session: makeSession([hubDomain, designDomain]) });
+      const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+      stubFetch({
+        session: makeSession([hubDomain, designDomain], {
+          designStudio: { enabled: true, origin: STUDIO_ORIGIN },
+        }),
+      });
       const client = new APIClient({ onUnauthorized: vi.fn() });
       window.history.replaceState(null, '', legacyPath);
 
-      const { findByRole, queryByRole, container } = render(
+      const { container } = render(
         <APIClientProvider client={client}>
           <CurrentUserProvider>
             <BrowserRouter>
@@ -310,69 +301,29 @@ describe('DesignShowcaseRoute and /design routing', () => {
         </APIClientProvider>,
       );
 
-      expect(await findByRole('heading', { level: 1, name: '数据视图' })).toBeTruthy();
       await waitFor(() => {
         expect(window.location.pathname).toBe('/design');
+        expect(container.querySelector('[data-sw-view="design-studio"]')).toBeTruthy();
+        expect(submitSpy).toHaveBeenCalledTimes(1);
       });
-      expect(container.querySelector('[data-sw-view="components"]')).toBeTruthy();
+
       expect(container.querySelector('[data-sw-view="platform"]')).toBeNull();
-      expectNoLegacyShowcaseChrome(container);
-      expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
+      expectNoLegacyShowcase(container);
 
       const params = new URLSearchParams(window.location.search);
-      expect(params.get('page')).toBe('collection');
-      expect(params.get('view')).toBe('gantt');
+      expect(params.get('theme')).toBe('dark');
       expect(params.get('ref')).toBe('bookmark');
       expect(window.location.hash).toBe('#top');
     },
   );
 
-  it('keeps the shell mounted while switching template tabs and using browser back button', async () => {
-    stubFetch({ session: makeSession([hubDomain, designDomain]) });
-    const client = new APIClient({ onUnauthorized: vi.fn() });
-    window.history.replaceState(null, '', '/design?page=record');
-
-    const { findByRole, container } = render(
-      <APIClientProvider client={client}>
-        <CurrentUserProvider>
-          <BrowserRouter>
-            <WorkbenchAppShell />
-          </BrowserRouter>
-        </CurrentUserProvider>
-      </APIClientProvider>,
-    );
-
-    expect(await findByRole('heading', { level: 1, name: '页面样板' })).toBeTruthy();
-    const view = container.querySelector('[data-sw-view="components"]');
-    expectNoLegacyShowcaseChrome(container);
-
-    const templateTabs = within(await findByRole('tablist', { name: '页面样板' }));
-    expect(templateTabs.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      ...TEMPLATE_TAB_LABELS,
-    ]);
-    expect(templateTabs.getByRole('tab', { name: '记录详情', selected: true })).toBeTruthy();
-
-    for (const [label, page] of [
-      ['分栏分诊', 'triage'],
-      ['明细录入', 'lines'],
-      ['关系与蓝图', 'relations'],
-    ] as const) {
-      fireEvent.click(templateTabs.getByRole('tab', { name: label }));
-      await waitFor(() => {
-        expect(window.location.pathname + window.location.search).toBe(`/design?page=${page}`);
-        expect(templateTabs.getByRole('tab', { name: label, selected: true })).toBeTruthy();
-      });
-    }
-
-    window.history.back();
-    await waitFor(() => {
-      expect(window.location.pathname + window.location.search).toBe('/design?page=lines');
-      expect(templateTabs.getByRole('tab', { name: '明细录入', selected: true })).toBeTruthy();
-    });
-    expect(container.querySelector('[data-sw-view="components"]')).toBe(view);
-  });
-
-  it.each(['/design', '/platform/design-system', '/platform/components'])(
+  it.each([
+    '/design',
+    '/design/studio',
+    '/design/components',
+    '/platform/design-system',
+    '/platform/components',
+  ])(
     'blocks %s via WorkbenchShell when the viewer lacks design domain access',
     async (entryPath) => {
       stubFetch({ session: makeSession([hubDomain, platformDomain]) });
@@ -391,12 +342,19 @@ describe('DesignShowcaseRoute and /design routing', () => {
       await waitFor(() => {
         expect(container.querySelector('.sw-access-denied')).toBeTruthy();
       });
+      expect(container.querySelector('[data-sw-view="design-studio"]')).toBeNull();
       expect(container.querySelector('[data-sw-view="components"]')).toBeNull();
     },
   );
 
-  it.each(['/design', '/platform/design-system', '/platform/components'])(
-    'redirects unauthenticated visitors on %s to /signin without mounting showcase',
+  it.each([
+    '/design',
+    '/design/studio',
+    '/design/components',
+    '/platform/design-system',
+    '/platform/components',
+  ])(
+    'redirects unauthenticated visitors on %s to /signin without mounting design studio',
     async (entryPath) => {
       stubFetch({ authenticated: false });
       const onUnauthorized = vi.fn();
@@ -415,6 +373,7 @@ describe('DesignShowcaseRoute and /design routing', () => {
       await waitFor(() => {
         expect(onUnauthorized).toHaveBeenCalled();
       });
+      expect(container.querySelector('[data-sw-view="design-studio"]')).toBeNull();
       expect(container.querySelector('[data-sw-view="components"]')).toBeNull();
     },
   );

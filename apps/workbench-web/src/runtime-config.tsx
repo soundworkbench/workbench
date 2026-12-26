@@ -347,14 +347,16 @@ export function applyRuntimeConfigToBootstrap(session: ShellBootstrap, config: R
       ...(resolvedDisplayTitle ? { displayTitle: resolvedDisplayTitle } : {}),
     };
     if (domain.id === 'design') {
-      const path = '/design?page=studio';
-      const existing = domain.menus.find((item) => item.path === path);
-      const menus = domain.menus.filter((item) => item.path !== path);
-      if (session.designStudio?.enabled && session.designStudio.origin) {
-        const label = /^zh/i.test(config.locale) ? '设计工坊' : 'Design Studio';
-        menus.unshift(existing ?? { key: 'studio', label, path });
-      }
-      nextDomain.menus = menus;
+      const existing = domain.menus.find((item) => item.key === 'studio');
+      const label = /^zh/i.test(config.locale) ? '设计工坊' : 'Design Studio';
+      nextDomain.menus = [
+        {
+          key: 'studio',
+          label,
+          path: '/design',
+          icon: existing?.icon ?? 'layers',
+        },
+      ];
     }
     mapped.push({
       domain: nextDomain,

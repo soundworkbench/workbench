@@ -21,7 +21,7 @@ import {
   RuntimeConfigProvider,
   useRuntimeConfig,
 } from './runtime-config';
-import { HubView, PlanningView, InsightsView, RdView, PlatformView, DesignShowcaseRoute, QmsView, CrmView, BlueprintView } from './view-loaders';
+import { HubView, PlanningView, InsightsView, RdView, PlatformView, DesignStudioRoute, QmsView, CrmView, BlueprintView } from './view-loaders';
 import { createViewPrefetch } from './view-prefetch';
 
 const displayIdentity = installDisplayIdentity(workbenchRegistry);
@@ -605,8 +605,9 @@ function AuthenticatedWorkbenchAppShell() {
         <Route path="/crm/blueprint/*" element={<Navigate to="/blueprint/crm" replace />} />
         <Route path="/crm" element={<CrmView />} />
         <Route path="/crm/*" element={<CrmView />} />
-        <Route path="/design" element={<DesignShowcaseRoute />} />
-        <Route path="/design/*" element={<DesignShowcaseRoute />} />
+        <Route path="/design" element={<DesignStudioRoute />} />
+        <Route path="/design/studio" element={<DesignStudioRoute />} />
+        <Route path="/design/*" element={<DesignSystemLegacyRedirect />} />
         <Route path="/platform/design-system" element={<DesignSystemLegacyRedirect />} />
         <Route path="/platform/design-system/*" element={<DesignSystemLegacyRedirect />} />
         <Route path="/platform/components" element={<DesignSystemLegacyRedirect />} />

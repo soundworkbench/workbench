@@ -16,7 +16,6 @@ interface StudioTicketPayload {
 export interface DesignStudioFrameProps {
   expectedOrigin: string;
   artifactId: string | null;
-  onFallbackToShowcase?: () => void;
 }
 
 type FrameStatus =
@@ -93,7 +92,6 @@ function isAbortError(err: unknown): boolean {
 export function DesignStudioFrame({
   expectedOrigin,
   artifactId,
-  onFallbackToShowcase,
 }: DesignStudioFrameProps) {
   const apiClient = useAPIClient();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -257,16 +255,6 @@ export function DesignStudioFrame({
             >
               重新连接
             </button>
-            {onFallbackToShowcase ? (
-              <button
-                type="button"
-                className="sw-studio-action-btn"
-                data-variant="secondary"
-                onClick={onFallbackToShowcase}
-              >
-                返回线上组件与样板
-              </button>
-            ) : null}
           </div>
         </div>
       ) : null}
