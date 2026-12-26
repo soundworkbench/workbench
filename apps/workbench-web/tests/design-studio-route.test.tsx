@@ -12,8 +12,14 @@ import { DESIGN_STUDIO_FRAME_NAME, DESIGN_STUDIO_SANDBOX } from '../src/views/De
 const STUDIO_ORIGIN = 'https://studio.example.com';
 const EVIL_ORIGIN = 'https://evil.example.com';
 const OTHER_ORIGIN = 'https://other.example.com';
-const SHOWCASE_NAV_NAME = /^(?:设计系统|设计组件)$/;
-const TEMPLATE_TAB_LABELS = ['记录详情', '分栏分诊', '明细录入', '关系与蓝图'] as const;
+const RETIRED_SHOWCASE_LABELS = [
+  '基础控件',
+  '数据视图',
+  '页面样板',
+  '信息流',
+  '指标与对比',
+  '规范与能力',
+] as const;
 
 const hubDomain: WorkbenchDomain = {
   id: 'hub',
@@ -24,11 +30,19 @@ const hubDomain: WorkbenchDomain = {
   menus: [{ key: 'home', label: '首页', path: '/hub' }],
 };
 
-function expectNoSwitcher(container: HTMLElement) {
+function expectPureStudioChrome(container: HTMLElement) {
   expect(container.querySelector('[data-sw-design-switcher], .sw-design-mode-bar, .sw-design-mode-tabs')).toBeNull();
-  expect(within(container).queryByRole('tablist', { name: '设计工作台视图切换' })).toBeNull();
-  expect(within(container).queryByRole('tab', { name: '线上组件与样板' })).toBeNull();
-  expect(within(container).queryByRole('tab', { name: '活体设计工坊' })).toBeNull();
+  expect(container.querySelector('[data-embedded="true"]')).toBeNull();
+  expect(container.querySelector('[data-sw-view="components"]')).toBeNull();
+  const scope = within(container);
+  expect(scope.queryByRole('tablist', { name: '设计工作台视图切换' })).toBeNull();
+  expect(scope.queryByRole('tab', { name: '线上组件与样板' })).toBeNull();
+  expect(scope.queryByRole('tab', { name: '活体设计工坊' })).toBeNull();
+  expect(scope.queryByRole('button', { name: '返回线上组件与样板' })).toBeNull();
+  for (const label of RETIRED_SHOWCASE_LABELS) {
+    expect(scope.queryByRole('heading', { name: label })).toBeNull();
+    expect(scope.queryByRole('link', { name: label })).toBeNull();
+  }
 }
 
 function makeSession(designStudio?: { enabled: boolean; origin: string | null }): ShellBootstrap {
@@ -133,131 +147,96 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Design studio integration in DesignShowcaseRoute', () => {
+describe('Pure DesignStudioRoute integration', () => {
   it.each([
     { label: 'designStudio omitted', designStudio: undefined },
     { label: 'designStudio disabled', designStudio: { enabled: false, origin: null } },
     { label: 'designStudio enabled with null origin', designStudio: { enabled: true, origin: null } },
   ])(
-    'hides switcher, never calls studioTicket, and falls back /design?page=studio to showcase when $label',
+    'renders unavailable notice without calling studioTicket or mounting legacy showcase when $label',
     async ({ designStudio }) => {
       const { ticketCalls } = stubFetch({ session: makeSession(designStudio) });
-      const { findByRole, container, queryByRole } = renderShell('/design?page=studio');
+      const { findByText, container } = renderShell('/design');
 
-      const heading = await findByRole('heading', { level: 1, name: '基础控件' });
-      expect(heading).toBeTruthy();
-      expect(queryByRole('navigation', { name: SHOWCASE_NAV_NAME })).toBeNull();
-      expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
-      expectNoSwitcher(container);
-      expect(queryByRole('link', { name: '设计工坊' })).toBeNull();
+      expect(await findByText('设计工坊暂未启用')).toBeTruthy();
+      expect(container.querySelector('[data-sw-view="design-studio"]')).toBeTruthy();
+      expect(container.querySelector('[data-sw-design-studio="unavailable"]')).toBeTruthy();
       expect(container.querySelector(`iframe[name="${DESIGN_STUDIO_FRAME_NAME}"]`)).toBeNull();
       expect(ticketCalls).toHaveLength(0);
+      expectPureStudioChrome(container);
     },
   );
 
-  it('opens studio from the first sidebar link and exchanges a ticket via hidden POST without leaking it', async () => {
-    const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
-    const { ticketCalls } = stubFetch({
-      session: makeSession({ enabled: true, origin: STUDIO_ORIGIN }),
-    });
+  it.each(['/design', '/design/studio'])(
+    'mounts full-screen studio directly on %s and exchanges a ticket via hidden POST without leaking it',
+    async (entryPath) => {
+      const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+      const { ticketCalls } = stubFetch({
+        session: makeSession({ enabled: true, origin: STUDIO_ORIGIN }),
+      });
 
-    const { findByRole, getByRole, queryByRole, container } = renderShell('/design');
+      const { getByRole, container } = renderShell(entryPath);
 
-    const showcaseHeading = await findByRole('heading', { level: 1, name: '基础控件' });
-    expect(showcaseHeading).toBeTruthy();
-    expect(queryByRole('navigation', { name: SHOWCASE_NAV_NAME })).toBeNull();
-    expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
+      await waitFor(() => {
+        expect(submitSpy).toHaveBeenCalledTimes(1);
+      });
 
-    expectNoSwitcher(container);
-    const sidebar = within(getByRole('navigation', { name: '设计工作台' }));
-    const studioLink = sidebar.getByRole('link', { name: '设计工坊' });
-    expect(sidebar.getAllByRole('link')[0]).toBe(studioLink);
-    expect(ticketCalls).toHaveLength(0);
+      expectPureStudioChrome(container);
+      expect(container.querySelector('[data-sw-view="design-studio"]')).toBeTruthy();
+      expect(container.querySelector('[data-sw-view="platform"]')).toBeNull();
 
-    fireEvent.click(studioLink);
+      const sidebar = within(getByRole('navigation', { name: '设计工作台' }));
+      const links = sidebar.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]?.textContent).toContain('设计工坊');
+      expect(links[0]?.getAttribute('href')).toBe('/design');
 
-    await waitFor(() => {
-      expect(window.location.pathname + window.location.search).toBe('/design?page=studio');
-      expect(submitSpy).toHaveBeenCalledTimes(1);
-    });
-    expectNoSwitcher(container);
-    expect(container.contains(showcaseHeading)).toBe(false);
+      expect(ticketCalls).toEqual([
+        {
+          url: '/api/workbenchShell:studioTicket',
+          method: 'POST',
+          body: { artifactId: null },
+        },
+      ]);
 
-    expect(ticketCalls).toEqual([
-      {
-        url: '/api/workbenchShell:studioTicket',
-        method: 'POST',
-        body: { artifactId: null },
-      },
-    ]);
+      const form = container.querySelector('form[data-sw-studio-form="true"]') as HTMLFormElement | null;
+      expect(form).toBeTruthy();
+      expect(form?.getAttribute('method')?.toUpperCase()).toBe('POST');
+      expect(form?.getAttribute('action')).toBe(`${STUDIO_ORIGIN}/session/exchange`);
+      expect(form?.getAttribute('target')).toBe(DESIGN_STUDIO_FRAME_NAME);
 
-    const form = container.querySelector('form[data-sw-studio-form="true"]') as HTMLFormElement | null;
-    expect(form).toBeTruthy();
-    expect(form?.getAttribute('method')?.toUpperCase()).toBe('POST');
-    expect(form?.getAttribute('action')).toBe(`${STUDIO_ORIGIN}/session/exchange`);
-    expect(form?.getAttribute('target')).toBe(DESIGN_STUDIO_FRAME_NAME);
+      const ticketInput = form?.querySelector('input[name="ticket"]') as HTMLInputElement | null;
+      expect(ticketInput?.value).toBe('test-ticket-1');
+      expect(form?.querySelector('input[name="artifactId"]')).toBeNull();
 
-    const ticketInput = form?.querySelector('input[name="ticket"]') as HTMLInputElement | null;
-    expect(ticketInput?.value).toBe('test-ticket-1');
-    expect(form?.querySelector('input[name="artifactId"]')).toBeNull();
+      const iframe = container.querySelector(
+        `iframe[name="${DESIGN_STUDIO_FRAME_NAME}"]`,
+      ) as HTMLIFrameElement | null;
+      expect(iframe).toBeTruthy();
+      expect(iframe?.getAttribute('sandbox')).toBe(DESIGN_STUDIO_SANDBOX);
+      expect(iframe?.getAttribute('sandbox')).not.toContain('allow-top-navigation');
+      expect(iframe?.getAttribute('src')).toBeNull();
 
-    const iframe = container.querySelector(
-      `iframe[name="${DESIGN_STUDIO_FRAME_NAME}"]`,
-    ) as HTMLIFrameElement | null;
-    expect(iframe).toBeTruthy();
-    expect(iframe?.getAttribute('sandbox')).toBe(DESIGN_STUDIO_SANDBOX);
-    expect(iframe?.getAttribute('sandbox')).not.toContain('allow-top-navigation');
-    expect(iframe?.getAttribute('src')).toBeNull();
-
-    // Ticket must never leak into URL, localStorage, or sessionStorage.
-    expect(window.location.href).not.toContain('test-ticket-1');
-    expect(JSON.stringify(window.localStorage)).not.toContain('test-ticket-1');
-    expect(JSON.stringify(window.sessionStorage)).not.toContain('test-ticket-1');
-
-    for (const [page, sidebarLabel, expectedHeading, hasTemplateTabs] of [
-      ['foundation', '基础控件', '基础控件', false],
-      ['collection', '数据视图', '数据视图', false],
-      ['record', '页面样板', '页面样板', true],
-      ['feed', '信息流', '信息流', false],
-      ['metrics', '指标与对比', '指标与对比', false],
-      ['standards', '规范与能力', '规范与能力', false],
-    ] as const) {
-      fireEvent.click(sidebar.getByRole('link', { name: sidebarLabel }));
-      expect(await findByRole('heading', { level: 1, name: expectedHeading })).toBeTruthy();
-      expect(window.location.pathname + window.location.search).toBe('/design?page=' + page);
-      expect(queryByRole('navigation', { name: SHOWCASE_NAV_NAME })).toBeNull();
-      if (hasTemplateTabs) {
-        const templateTabs = within(await findByRole('tablist', { name: '页面样板' }));
-        expect(templateTabs.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-          ...TEMPLATE_TAB_LABELS,
-        ]);
-        expect(templateTabs.getByRole('tab', { name: '记录详情', selected: true })).toBeTruthy();
-      } else {
-        expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
-      }
-      expect(container.querySelector(`iframe[name="${DESIGN_STUDIO_FRAME_NAME}"]`)).toBeNull();
-      expectNoSwitcher(container);
-    }
-    expect(ticketCalls).toHaveLength(1);
-  });
+      // Ticket must never leak into URL, localStorage, or sessionStorage.
+      expect(window.location.href).not.toContain('test-ticket-1');
+      expect(JSON.stringify(window.localStorage)).not.toContain('test-ticket-1');
+      expect(JSON.stringify(window.sessionStorage)).not.toContain('test-ticket-1');
+    },
+  );
 
   it('forwards artifact query param to studioTicket and hidden form', async () => {
     const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
     const session = makeSession({ enabled: true, origin: STUDIO_ORIGIN });
-    const designMenus = session.domains[1].menus;
-    const studioIndex = designMenus.findIndex((menu) => menu.key === 'studio');
-    expect(studioIndex).toBeGreaterThanOrEqual(0);
-    const [studioMenu] = designMenus.splice(studioIndex, 1);
-    designMenus.push(studioMenu);
     const { ticketCalls } = stubFetch({ session });
-    const { container, getByRole } = renderShell('/design?page=studio&artifact=hero-card');
+    const { container, getByRole } = renderShell('/design?artifact=hero-card');
 
     await waitFor(() => {
       expect(submitSpy).toHaveBeenCalledTimes(1);
     });
 
-    expectNoSwitcher(container);
+    expectPureStudioChrome(container);
     const sidebar = within(getByRole('navigation', { name: '设计工作台' }));
+    expect(sidebar.getAllByRole('link')).toHaveLength(1);
     expect(sidebar.getAllByRole('link')[0]).toBe(sidebar.getByRole('link', { name: '设计工坊' }));
     expect(ticketCalls[0]?.body).toEqual({ artifactId: 'hero-card' });
     const artifactInput = container.querySelector(
@@ -284,7 +263,7 @@ describe('Design studio integration in DesignShowcaseRoute', () => {
       },
     },
   ])(
-    'rejects ticket exchange and shows retryable error when response has $label',
+    'rejects ticket exchange and shows retryable error without legacy fallback when response has $label',
     async ({ payload }) => {
       const submitSpy = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
       stubFetch({
@@ -292,19 +271,14 @@ describe('Design studio integration in DesignShowcaseRoute', () => {
         ticketHandler: () => Response.json(payload),
       });
 
-      const { findByRole, queryByRole, container } = renderShell('/design?page=studio');
+      const { findByRole, container } = renderShell('/design');
 
       const alert = await findByRole('alert');
       expect(alert.textContent).toContain('校验失败');
       expect(within(alert).getByRole('button', { name: '重新连接' })).toBeTruthy();
+      expect(within(alert).queryByRole('button', { name: '返回线上组件与样板' })).toBeNull();
       expect(submitSpy).not.toHaveBeenCalled();
-      fireEvent.click(within(alert).getByRole('button', { name: '返回线上组件与样板' }));
-      expect(await findByRole('heading', { level: 1, name: '基础控件' })).toBeTruthy();
-      expect(window.location.pathname + window.location.search).toBe('/design?page=foundation');
-      expect(queryByRole('navigation', { name: SHOWCASE_NAV_NAME })).toBeNull();
-      expect(queryByRole('tablist', { name: '页面样板' })).toBeNull();
-      expect(container.querySelector('[data-sw-design-studio]')).toBeNull();
-      expectNoSwitcher(container);
+      expectPureStudioChrome(container);
     },
   );
 
@@ -314,7 +288,7 @@ describe('Design studio integration in DesignShowcaseRoute', () => {
       session: makeSession({ enabled: true, origin: STUDIO_ORIGIN }),
     });
 
-    const { container, findByRole, getByRole } = renderShell('/design?page=studio');
+    const { container, findByRole, getByRole } = renderShell('/design');
 
     await waitFor(() => {
       expect(submitSpy).toHaveBeenCalledTimes(1);
@@ -398,7 +372,7 @@ describe('Design studio integration in DesignShowcaseRoute', () => {
       },
     });
 
-    const { container, findByRole } = renderShell('/design?page=studio');
+    const { container, findByRole } = renderShell('/design');
 
     await waitFor(() => {
       expect(submitSpy).toHaveBeenCalledTimes(1);

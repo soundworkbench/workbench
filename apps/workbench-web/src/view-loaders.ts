@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 
-const loadDesignShowcaseRoute = () => import('./views/DesignShowcaseRoute');
+const loadDesignStudioRoute = () => import('./views/DesignStudioRoute');
 
 const loaders = {
   hub: () => import('./views/HubView'),
@@ -8,8 +8,8 @@ const loaders = {
   insights: () => import('./views/InsightsView'),
   rd: () => import('./views/RdView'),
   platform: () => import('./views/PlatformView'),
-  design: loadDesignShowcaseRoute,
-  components: loadDesignShowcaseRoute,
+  design: loadDesignStudioRoute,
+  components: loadDesignStudioRoute,
   qms: () => import('./views/QmsView'),
   crm: () => import('./views/CrmView'),
   blueprint: () => import('./views/BlueprintView'),
@@ -24,7 +24,8 @@ export const PlanningView = lazy(loaders.planning);
 export const InsightsView = lazy(loaders.insights);
 export const RdView = lazy(loaders.rd);
 export const PlatformView = lazy(loaders.platform);
-export const DesignShowcaseRoute = lazy(loaders.design);
+export const DesignStudioRoute = lazy(loaders.design);
+export const DesignShowcaseRoute = DesignStudioRoute;
 export const QmsView = lazy(loaders.qms);
 export const CrmView = lazy(loaders.crm);
 export const BlueprintView = lazy(loaders.blueprint);
